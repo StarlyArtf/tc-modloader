@@ -1,0 +1,38 @@
+﻿{
+  "id": "2026-11-04-native-scheduling",
+  "date": "2026-11-04",
+  "time": "18:32:56",
+  "seq": 1,
+  "version": "v0.8.5",
+  "title": "修正原生元件调度并加速 Float Ops",
+  "category": "fix",
+  "status": "merged",
+  "summary": "0.8.5 发布分支包含原生元件调度修复和浮点运算示例优化，并于 11 月 4 日合入主线。",
+  "problem_before": "原生元件调度需要修正，Float Ops 有进一步降低运算成本的空间。",
+  "solution": "更新原生逻辑生成与浮点内核，并补充浮点硬件和实机驱动相关测试。",
+  "reason": "覆盖原生元件运行路径及浮点示例的性能改进。",
+  "files_affected": [
+    "src/native_logic.hpp",
+    "examples/float-ops/fp/hardware.hpp",
+    "examples/float-ops/fp/fp32.cpp",
+    "tests/float-hardware.cpp"
+  ],
+  "user_impact": "运行涉及原生元件的电路时可获得调度修复。",
+  "tech_impact": "改动涉及运行时生成路径和 Float Ops 示例的内核实现。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对变更提交及主线合并提交 fd494ab。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "f3f71c7"
+  ],
+  "next_steps": [],
+  "components": [
+    "simulation",
+    "sdk"
+  ]
+}

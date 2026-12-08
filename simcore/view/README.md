@@ -261,10 +261,10 @@ RAM 没有脚不是遗漏：游戏自己的原型表就写 0/0，Symphony 那关
 （`campaign/symphony_6_ram/circuit.data`）也只有两个 RAM、六个 Load port、四个 Store port 和
 **零根导线**——内存是透过端口接进来的，导线接的是端口。
 RAM 与端口行为现已进入 simcore（见
-[../../docs/PLAN-sandbox-simulator.md](../../docs/PLAN-sandbox-simulator.md) §15.3）：查看器能按插座
+[../../docs/archive/PLAN-sandbox-simulator.md](../../docs/archive/PLAN-sandbox-simulator.md) §15.3）：查看器能按插座
 顺序重放 8/16/32 位访问。当前边界是游戏 `memory_manager` 的初始镜像尚未自动导入。
 
-**字宽 Mux（`0x2a`）同样已支持**（[§16](../../docs/PLAN-sandbox-simulator.md)）：表里那一行
+**字宽 Mux（`0x2a`）同样已支持**（[§16](../../docs/archive/PLAN-sandbox-simulator.md)）：表里那一行
 （选通 `(-1,-1)`、A/B `(-1,0)`/`(-1,1)`、输出 `(2,0)`）来自同一份 `build/kinds.txt`，宽度取记录
 `+0xe0`（游戏算好的）或数据引脚上最宽的导线。真机记录 `data/mux.txt` 就是这个形状，查看器
 现在能重放它而不是报 "no device in the library"。

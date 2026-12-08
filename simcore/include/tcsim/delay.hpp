@@ -1,5 +1,5 @@
 #pragma once
-/* L3's timing half (docs/PLAN-sandbox-simulator.md section 4.4): delay lives on
+/* L3's timing half (docs/archive/PLAN-sandbox-simulator.md section 4.4): delay lives on
    a timing arc (input pin -> output pin), carries a different number for a
    rising and a falling transition, and is inertial by default.
 

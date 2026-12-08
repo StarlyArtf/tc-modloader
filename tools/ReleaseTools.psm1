@@ -189,7 +189,7 @@ function Read-TcModArchive {
 # pair back, so a release could stage an installer that deploys something else:
 # `-UseExistingBuild` skips the build entirely, and a dist/ whose
 # tc-loader.dll was replaced by a hand-built DLL (the trap
-# docs/HANDOFF-punch-tape-runtime-constants.md describes) leaves an installer
+# docs/archive/HANDOFF-punch-tape-runtime-constants.md describes) leaves an installer
 # embedding the older one.  Both halves are cheap to read out of the PE file, so
 # a release (and the fast-tier release contract) refuses a mismatched pair.
 $script:TcEmbeddedResourceReaderReady = $false

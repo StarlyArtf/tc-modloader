@@ -1,5 +1,5 @@
 #pragma once
-/* The installer's window: docs/PLAN-installer-ui.md §3.
+/* The installer's window: docs/archive/PLAN-installer-ui.md §3.
 
    One window, two columns, no dialogs.  The left column lists the locations
    found (or the empty state), the right column shows the snapshot of the

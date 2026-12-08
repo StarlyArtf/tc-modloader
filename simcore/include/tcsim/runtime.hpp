@@ -1,5 +1,5 @@
 #pragma once
-/* S2's runtime core (docs/PLAN-sandbox-simulator.md sections 4.6 and 5): the
+/* S2's runtime core (docs/archive/PLAN-sandbox-simulator.md sections 4.6 and 5): the
    piece that turns "a netlist exists" into "the board follows our simulator".
 
    It owns exactly three things and nothing about the game:

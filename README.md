@@ -12,9 +12,9 @@
 | 自定义绘图 | `sdk/tc_ui_draw.h`：交互画布、线／圆／多边形／曲线／文本、局部坐标与嵌套裁剪 | [docs/sdk/ui.md](docs/sdk/ui.md) |
 | 图片纹理 | `sdk/tc_ui_texture.h`：图片／RGBA 上传、UV 裁切与翻转、图片按钮、按 Mod 管理与延迟释放 | [docs/sdk/ui.md](docs/sdk/ui.md) |
 | 电路封装元件 | 导入 `circuit.data` 生成自定义元件，菜单放置、保存重载 | [docs/sdk/game-model.md](docs/sdk/game-model.md) |
-| 声明式 C++ 元件 | 只声明引脚和回调，自动生成定义，无需手写电路文件 | [docs/sdk/native-components.md](docs/sdk/native-components.md) |
+| 编译期 Simplex 元件 | 在整板编译时发射元件的组合逻辑，由游戏原生编译器执行 | [编写由游戏编译的 Mod 元件](docs/guides/component-with-simplex.md) |
 | 声明延迟 | 元件声明的关键路径进入编译期时序统计 | [docs/sdk/game-model.md](docs/sdk/game-model.md#设计代价与声明延迟) |
-| 原生逻辑回调 | 元件每周期行为由插件 C++ 决定，关卡判定/暂停/重置仍由游戏执行 | [docs/sdk/custom-logic.md](docs/sdk/custom-logic.md) |
+| 可选 C++ 逻辑回调 | 需要插件自有运行时逻辑时，声明引脚和回调并生成元件定义 | [docs/sdk/native-components.md](docs/sdk/native-components.md) |
 | TC-Verilog 内核 | 可综合 Verilog 子集直接生成并执行 V3 元件，自动生成端口，含寄存器、RAM、NBA 与三态输出 | [docs/sdk/tc-verilog.md](docs/sdk/tc-verilog.md) |
 | 独立存档与存档管理 | 始终使用独立存档；主菜单「存档」页可新建/导入/复制/重命名/删除到回收站/切换副本，并列出每份存档**需要哪些 Mod、缺哪些** | [docs/install.md](docs/install.md) |
 | Mod 配置与设置页 | `tc.mod.storage` V2：隔离数据、schema 原子迁移与失败回滚；`tc.mod.settings`：统一声明式设置页、自动保存/重置 | [存储](docs/sdk/mod-storage.md) / [设置](docs/sdk/mod-settings.md) |
@@ -45,10 +45,13 @@
 
 ## 开发者：从哪里开始
 
+先看[项目现状](docs/README.md#项目现状)，了解发布主线、独立工具和各项研究的进度。
+
 | 目标 | 入口 |
 |---|---|
 | 写第一个原生 Mod | [docs/guides/first-native-mod.md](docs/guides/first-native-mod.md) |
-| 让自定义元件由 C++ 决定行为 | [docs/guides/component-with-cpp-logic.md](docs/guides/component-with-cpp-logic.md) |
+| 用游戏原生编译器执行 Mod 元件逻辑 | [编译期 Simplex 指南](docs/guides/component-with-simplex.md) |
+| 为元件选择 C++ 回调 | [C++ 回调教程](docs/guides/component-with-cpp-logic.md) |
 | SDK 头文件地图与编译打包 | [docs/sdk/README.md](docs/sdk/README.md) |
 | 上限与约束速查 | [docs/reference/limits.md](docs/reference/limits.md) |
 | 日志与故障排查 | [docs/reference/diagnostics.md](docs/reference/diagnostics.md) |
@@ -118,6 +121,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/test.ps1 -List       #
 [docs/install.md](docs/install.md#兼容构建)）。可用 `tools/compat.ps1 -GameDirectory <游戏目录>`
 离线识别；画像格式、新版本适配流程和 SDK ABI 快照见
 [docs/compatibility.md](docs/compatibility.md)。游戏更新后需重新适配。
+
+## 项目文档站
+
+源码仓库的 `project-docs/index.html` 汇总架构、版本里程碑与可搜索的变更记录。
+数据和维护说明位于 `project-docs/`。在仓库根目录运行以下命令生成静态站点 `dist/project-docs/`。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File project-docs/tools/Build-ProjectDocs.ps1
+```
 
 ## 许可
 

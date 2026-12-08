@@ -1,6 +1,6 @@
-# 教程：让元件行为由 C++ 决定
+# 教程：为元件选择 C++ 回调
 
-**新元件推荐直接使用 [声明式 C++ 元件接口](../sdk/native-components.md)**：
+新元件优先从[编译期 Simplex 指南](component-with-simplex.md)开始。选择 C++ 回调时，可使用[声明式 C++ 元件接口](../sdk/native-components.md)：
 填写 `TCNativeComponent` 的 ID、名称、输入／输出和回调，再调用 `registerWith(host)`。
 加载器自动生成定义，作者无需准备 `circuit.data`。`examples/byte-adder` 已使用此路径。
 下面保留已有电路文件的低层导入教程。

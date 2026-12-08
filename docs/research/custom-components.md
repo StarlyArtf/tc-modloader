@@ -40,7 +40,7 @@ component[8] ... 65 00 fc ff 1c 00 00 00 <id> ...      <- Static Indexer, x=-4,y
 wire[0] ... f8 ff 0c 00 f8 ff 14 00 ...                <- (-8,12) -> (-8,20)
 ```
 
-量到的布局（`tools/definition-layout.py` 用来复核，`build/kinds.txt` 提供每种 kind 的
+量到的布局（`tools/circuit/definition-layout.py` 用来复核，`build/kinds.txt` 提供每种 kind 的
 引脚数）：
 
 | 项 | 值 |
@@ -124,5 +124,5 @@ int16 能容纳的范围时**拒绝展平**并如实报出。改完那 6 条 not
 |---|---|
 | [simcore-kind-coverage.md](simcore-kind-coverage.md) | 内置元件的覆盖表（§7 存储家族） |
 | [COMPONENT-PIPELINE.md](component-pipeline.md) | 原型表、`get_custom_prototype` 与代码生成链路 |
-| [../PLAN-sandbox-simulator.md](../PLAN-sandbox-simulator.md) | 沙盒总计划（S1–S5）、红线 6 |
-| `tools/definition-layout.py` | 复核定义数组里字段偏移的脚本 |
+| [../PLAN-sandbox-simulator.md](../archive/PLAN-sandbox-simulator.md) | 沙盒总计划（S1–S5）、红线 6 |
+| `tools/circuit/definition-layout.py` | 复核定义数组里字段偏移的脚本 |

@@ -6,7 +6,7 @@
 
 日期：2026-09-29。构建：`Turing Complete.exe`（该指定构建）+ 本仓库的 `simcore`。
 
-盘点工具：`python tools/kind-coverage.py`（读 `build/kinds.txt` 与
+盘点工具：`python tools/circuit/kind-coverage.py`（读 `build/kinds.txt` 与
 `simcore/include/tcsim/board.hpp` 的表，输出下面第一张表里的数字）。
 
 ## 1. 一句话结论
@@ -16,14 +16,14 @@
 0 进 0 出的空槽），**1 个没有**：`0x50`，一个没有名字、引脚偏移是哨兵值 `32767` 的槽位——
 连**游戏自己都拒绝放置它**（`tests/kind-oracle-playtest.ps1 -Kind 0x50` 返回
 `place state=4 result=-6`），所以它不可能出现在任何棋盘上，按"识别并明确报未支持"交付。
-`python tools/kind-coverage.py` 打印这张表。
+`python tools/circuit/kind-coverage.py` 打印这张表。
 
 §7 记的是最要紧的那一族：**寄存器、计数器、延迟线**（以及它们的位宽版和 Auto 版）。它们的
 输入脚根本不在原型表的声明列表里，而记录**算**这两个脚，所以在这之前任何带寄存器的板子都会
 被整块拒绝（真机原话：`component 3 (Counter) has 2/1 pins in its record but the prototype has
 0/1`）。
 
-**离线测量工具是这一轮的主力**：`tools/netlist-view.py` 直接把游戏自己的
+**离线测量工具是这一轮的主力**：`tools/circuit/netlist-view.py` 直接把游戏自己的
 `hint_*.data` / `hint_solution.data` / `hint_custom/**/circuit.data` 读成网表——引脚
 来自游戏的原型表（`build/kinds.txt` 自动解析，125 个 kind），连线来自文件本身。
 `--scan` 还会统计"每个 kind 被用了几次、它的每根脚到底有没有接线"，后面几处结论都是
@@ -97,11 +97,11 @@ Concatenator 由声明宽度强制的读法一致（`0x72` 的 `in0` 在高位�
 
 原型表把"自动宽度分线器"（`0x2f` / `0x63` / `0x64`）与"Word Maker / 宽 Concatenator"
 （`0x30` / `0x61` / `0x62` / `0x73` / `0x74`）的数据通路写成哨兵，所以表本身不说宽度。
-游戏自带的 217 份电路里这两族**一次都没出现**（`python tools/netlist-view.py --scan
+游戏自带的 217 份电路里这两族**一次都没出现**（`python tools/circuit/netlist-view.py --scan
 D:\p\campaign --kinds 0x30 0x61 0x62 0x63 0x64 0x2f` 全部 0 次），所以只能量真的板子：
 
 ```text
-$ python tools/kind-wire-widths.py <sandbox-sim-board.txt> --kinds 0x2f 0x30
+$ python tools/circuit/kind-wire-widths.py <sandbox-sim-board.txt> --kinds 0x2f 0x30
 kind 0x2F (Splitter) at 138,-2 r1
   in0 (138,-3) declared=auto  wire(s): 64
   out0 (139,-1) declared=auto  wire(s): 32
@@ -153,7 +153,7 @@ Instruction 是 32 位，Splitter 的 8 根叶子接七个 Output Pin（`0x51`�
 ### 3.4 接口引脚：`0x4f` Input Pin 与 `0x51` Output Pin（第四刀）
 
 它们是自定义元件的两个界面脚，本版实现为**直通**。证据是**结构性的、覆盖全部 217 份
-游戏电路**的（`python tools/netlist-view.py --scan --kinds 0x4f 0x51`）：
+游戏电路**的（`python tools/circuit/netlist-view.py --scan --kinds 0x4f 0x51`）：
 
 | kind | 游戏电路里的用法 | 份数 |
 |---|---|---|
@@ -213,7 +213,7 @@ Concatenator 的高低位、以及"未知名返回空指针而不是近似件"�
 
 ## 4. 还差的 19 个：先看量到的用法，再看缺什么
 
-下面每个数字都来自 `python tools/netlist-view.py --scan campaign --kinds …`（217 份游戏
+下面每个数字都来自 `python tools/circuit/netlist-view.py --scan campaign --kinds …`（217 份游戏
 自带电路）。"接线索数"是"该脚在多少次出现里真的接着线"，所以它同时告诉我们**哪些脚是
 信号脚、哪些是配置脚或边界脚**——这是真机探针要打的第一张靶纸。
 
@@ -366,7 +366,7 @@ component index=1 kind=0x2c x=0 y=0 rotation=0 id=811146521334999133
    造一条记录并让游戏的 `update_wire` 接手，风险与当年"放元件不带 registration"同类；
 3. **用关卡内容当模板**（最安全）：`tests/level-content-playtest.ps1` 已经证明可以往
    `campaign/<关卡>/circuit.data` 里放**自己写的电路**并让游戏加载运行，而 circuit v13/14
-   的编码器就在 `tools/circuit_format.py`。把目标 kind 与常量/输出脚写进一份 v14 电路、
+   的编码器就在 `tools/circuit/circuit_format.py`。把目标 kind 与常量/输出脚写进一份 v14 电路、
    部署成关卡、进关跑周期、读状态数组——这条路**完全不碰游戏内存**，只是把电路写成文件。
 
 按红线 6 的取向，**优先走第 3 条**：它是"游戏自己加载并运行我们写的电路"，量到的是真机
@@ -374,14 +374,14 @@ component index=1 kind=0x2c x=0 y=0 rotation=0 id=811146521334999133
 
 ### 5.2 第 3 条的落脚点（本轮探明）
 
-- **编码器可用**：`tools/circuit_format.py` 的 v13/14 编解码**往返通过**（读一份游戏电路、
+- **编码器可用**：`tools/circuit/circuit_format.py` 的 v13/14 编解码**往返通过**（读一份游戏电路、
   再编码、再解码，元件与导线数量一致），`python-snappy` 在本机可用。所以"写一份自己的电路
   文件"这件事没有工具障碍。
 - **模板已经找到**：`campaign/overture_decoder/hint_solution.data` 就是一份**最小的译码器
   电路**——`0x6a Input(Instruction)` → `0x11 Splitter` → `0x2c 2 Bit Decoder` → 四个
   `0x3a Output`，再加一个 `0x6f Maker`。把它的名字与输入换成我们要的，就能得到一份"游戏
   自己的解"级别的电路，不需要从零构造元件记录。
-- **新增 `tools/pin-slots.py`**：把一份关卡电路里"哪根导线落在哪个元件的哪个脚上"打出来。
+- **新增 `tools/circuit/pin-slots.py`**：把一份关卡电路里"哪根导线落在哪个元件的哪个脚上"打出来。
   它已经在这份解上验证了自己——四个输出脚各自引出一根导线到四个独立的 Output：
   `c1:2 Bit Decoder.out0 → c4:Output`、`out1 → c5`、`out2 → c6`、`out3 → c7`，
   输入侧 `in0` 接 `0x11 Splitter`、Splitter 再吃 `0x6a Input`。**这就是一位热码译码器在
@@ -398,13 +398,13 @@ component index=1 kind=0x2c x=0 y=0 rotation=0 id=811146521334999133
 
 ### 5.3 生成器已落地（本轮）
 
-`tools/level-circuit.py` 写出了上面那份电路。它**不改电路的形状**——上一版想"只保留某些
+`tools/circuit/level-circuit.py` 写出了上面那份电路。它**不改电路的形状**——上一版想"只保留某些
 kind 再删掉多余导线"，实测发现那份解把多根导线接在同一格上（总线式共享），按"两端都在
 保留的引脚格上"过滤会把 14 根导线全丢光；保留游戏原本的画法才是安全做法。所以现在的动作
 是：读模板 → （可选）给关卡自己的 Input 改个名字/宽度 → 编码写回。实测：
 
 ```text
-python tools/level-circuit.py ../campaign/overture_decoder/hint_solution.data \
+python tools/circuit/level-circuit.py ../campaign/overture_decoder/hint_solution.data \
     --rename-input Instruction --outdir build/decoder-level
   -> renamed 1 level input component(s) to 'Instruction'
   -> copied sandbox's meta.txt/label.txt into build/decoder-level
@@ -419,7 +419,7 @@ python tools/level-circuit.py ../campaign/overture_decoder/hint_solution.data \
 上面那三步已经跑通。命令：
 
 ```text
-python tools/level-circuit.py ../campaign/overture_decoder/hint_solution.data \
+python tools/circuit/level-circuit.py ../campaign/overture_decoder/hint_solution.data \
     --rename-input Instruction --outdir build/decoder-level
 powershell -File tests/kind-oracle-playtest.ps1 -Kind 0x2c \
     -CircuitPath build/decoder-level/circuit.data -Run 5
@@ -842,11 +842,11 @@ Static Value）本来就不是棋盘器件，可能永远只报"未支持"。
 
 | 文档 | 内容 |
 |---|---|
-| [PLAN-sandbox-simulator.md](../PLAN-sandbox-simulator.md) | 沙盒内核的总计划（S1–S5）、红线 6 |
+| [PLAN-sandbox-simulator.md](../archive/PLAN-sandbox-simulator.md) | 沙盒内核的总计划（S1–S5）、红线 6 |
 | [component-appearance.md](component-appearance.md) | 原版元件外观与精灵；引脚点/标签是另一层 |
 | [board-object-fields.md](board-object-fields.md) | 元件记录字段的实测表（§7 内存端口） |
 | `simcore/README.md` | 器件库当前的公开边界 |
-| `tools/netlist-view.py` | 把游戏自己的解读成网表（本轮新增的离线尺子） |
+| `tools/circuit/netlist-view.py` | 把游戏自己的解读成网表（本轮新增的离线尺子） |
 
 ## 7. 第七刀：存储家族、关卡件与剩下那一个（2026-09-30）
 
@@ -917,7 +917,7 @@ else { store(state + N, (load(state + N) & <宽度掩码> + 1)) }
   离线测试抓到的唯一一个真 bug 是**位序**：`BitVector` 是 MSB-first，而新写的加法从元素 0
   开始进位，读出来是 `10000000` 而不是 `00000001`——`toUint64` 的注释就是契约，照它写。
 - 真机：`tests/sandbox-storage-playtest.ps1`（目录条目 `sandbox-storage`）用
-  `tools/kind-fixture.py --standalone` 写一块带 `0x2e` 常量 + 寄存器 + 计数器 + 延迟线的板子，
+  `tools/circuit/kind-fixture.py --standalone` 写一块带 `0x2e` 常量 + 寄存器 + 计数器 + 延迟线的板子，
   部署成沙盒关卡，断言加载器**不再拒绝**并且绑定的器件清单里三个都在：
 
   ```text
@@ -925,7 +925,7 @@ else { store(state + N, (load(state + N) & <宽度掩码> + 1)) }
   sandbox-sim: devices -> u2_0_register, u3_2_counter, u4_1_delay, u1_constant
   ```
 
-- 顺带写下的两条工具经验：`tools/kind-fixture.py` 写出来的记录里**两个元件不能共用同一个
+- 顺带写下的两条工具经验：`tools/circuit/kind-fixture.py` 写出来的记录里**两个元件不能共用同一个
   `identity`**（共用时游戏会静默丢掉其中一个，表现为"我明明写了寄存器，板上没有"）；
   关卡自己的 Input/Output 元件（`0x3d`/`0x45`）在沙盒里会被**抹成 kind 0**，除非关卡的
   `ui.txt` 声明了它们——所以夹具的 `--standalone` 模式用 Constant 驱动、输出不接。

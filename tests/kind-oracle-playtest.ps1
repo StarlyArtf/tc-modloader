@@ -20,7 +20,7 @@ param(
   # has to be one the game opens by itself: the sandbox is the default.
   [string]$Level = 'sandbox',
   # A level circuit to deploy as that level's board before starting the game.
-  # tools/level-circuit.py writes these; the game then loads and runs OUR circuit,
+  # tools/circuit/level-circuit.py writes these; the game then loads and runs OUR circuit,
   # which is how a built-in kind's behaviour gets measured without writing into
   # the game's memory.
   [string]$CircuitPath = $null,

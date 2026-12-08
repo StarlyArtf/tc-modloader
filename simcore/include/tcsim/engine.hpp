@@ -1,6 +1,6 @@
 #pragma once
 /* The simulator itself: netlist + scheduler + delay model, driven event by
-   event (docs/PLAN-sandbox-simulator.md sections 3 and 4).
+   event (docs/archive/PLAN-sandbox-simulator.md sections 3 and 4).
 
    The order inside one time step is the Verilog one:
 

@@ -1,4 +1,4 @@
-# Real-machine case for the memory subsystem (docs/PLAN-sandbox-simulator.md 15.3).
+# Real-machine case for the memory subsystem (docs/archive/PLAN-sandbox-simulator.md 15.3).
 #
 # What it proves: the RAM (0x76) and its Load/Store ports (0x36/0x38) reach a
 # board the way the viewer's table now describes them - the RAM declaring no

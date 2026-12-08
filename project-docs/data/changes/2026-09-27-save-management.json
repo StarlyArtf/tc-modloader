@@ -1,0 +1,40 @@
+﻿{
+  "id": "2026-09-27-save-management",
+  "date": "2026-09-27",
+  "time": "02:08:47",
+  "seq": 1,
+  "version": "v0.8.0",
+  "title": "加入存档管理和游戏更新后的启动回退",
+  "category": "feat",
+  "status": "released",
+  "summary": "0.8.0 提供存档管理页、Mod 依赖检查，并在遇到不匹配的游戏构建时回退启动。",
+  "problem_before": "玩家需要管理隔离存档、识别缺失的 Mod，并在游戏更新后继续启动游戏。",
+  "solution": "为存档提供依赖报告和管理操作。兼容性失配时跳过 Mod 加载并提示升级。",
+  "reason": "让玩家在切换存档和升级游戏时能判断当前状态。",
+  "files_affected": [
+    "VERSION",
+    "src/save_boot.hpp",
+    "src/save_deps.hpp",
+    "docs/install.md"
+  ],
+  "user_impact": "可在主菜单管理副本并查看缺少的 Mod。",
+  "tech_impact": "启动与存档依赖检查分别承担兼容性门控和数据提示。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对版本提交、v0.8.0 标签及安装指南。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [
+    "原生 Mod 依赖指定的游戏构建。"
+  ],
+  "breaking_changes": [],
+  "migration_notes": "升级前关闭游戏，并按 docs/install.md 执行。",
+  "commits": [
+    "93ce00c"
+  ],
+  "next_steps": [],
+  "components": [
+    "simulation",
+    "sdk"
+  ]
+}

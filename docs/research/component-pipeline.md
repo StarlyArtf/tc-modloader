@@ -237,7 +237,7 @@ v13/v14 的组件公共字段基本一致，差异在于 v14 在组件 `bits` �
 解释时，已有多组引脚端点和现有电路连通性一致。组件坐标是原理图网格坐标，
 不是渲染像素。
 
-新增 `tools/circuit_format.py` 作为只读／可写研究工具。它依赖
+新增 `tools/circuit/circuit_format.py` 作为只读／可写研究工具。它依赖
 `python -m pip install python-snappy`，只用于开发和 fixture 生成，不是玩家运行时
 依赖。测试路径不依赖 Python：`tests/and-component-fixture.cpp` 自带只写 literal
 块的 Snappy 生成器，`tests/and-component-probe.cpp` 在隔离游戏中验证导入结果。

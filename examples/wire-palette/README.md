@@ -26,7 +26,7 @@ tc-modloader-data/plugin-data/local.wire-palette/palette.json
 
 ## 开发与验证
 
-构建：在完整源码目录运行 build-wire-palette.ps1。正式构建不定义 TC_WIRE_SELFTEST。
+在仓库根目录运行 `powershell -File examples/wire-palette/build.ps1` 构建并运行调色板单测。正式构建不定义 `TC_WIRE_SELFTEST`。
 
 实现：精确文本补丁为导线线段及接头着色器加入 RGB 调色表；DLL 上传调色表，扩展游戏颜色预览表，Hook 原生导线输入处理，调用游戏 pipette_wire 取色。
 

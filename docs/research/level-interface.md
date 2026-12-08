@@ -104,7 +104,7 @@ inline bool resource(const std::string& rel){
 
 第一步应该是**只读**的：hook `find_all_levels`，把它返回的关卡名列表 dump 出来，核对"编译表 =
 磁盘上的 98 个目录"还是另一个集合（战役/沙盒/预览是否同表），并顺带量出条目结构。
-这正是 `docs/HANDOFF-next-steps.md` 第 3 项"关卡信息服务化"的第 0 步。
+这正是 `docs/archive/HANDOFF-next-steps.md` 第 3 项"关卡信息服务化"的第 0 步。
 
 ## 建议的实验顺序
 

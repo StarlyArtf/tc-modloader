@@ -1,0 +1,36 @@
+﻿{
+  "id": "2026-09-16-initial-import",
+  "date": "2026-09-16",
+  "time": "11:39:45",
+  "seq": 1,
+  "version": "v0.3.0",
+  "title": "首次导入源码与 0.3.0 基线",
+  "category": "chore",
+  "status": "released",
+  "summary": "首次源码导入提交对应本地 v0.3.0 标签。",
+  "problem_before": "这是当前 Git 历史中的首个提交。",
+  "solution": "导入加载器源码。详细版本历史将 0.3.0 记录为独立存档与升级里程碑。",
+  "reason": "确立后续源代码与版本记录的追溯起点。",
+  "files_affected": [
+    "README.md",
+    "src/loader.cpp"
+  ],
+  "user_impact": "版本历史记载了 Mod 独立存档和升级支持。",
+  "tech_impact": "为后续加载器和存档管理工作建立历史基线。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对 Git 标签指向和 docs/changelog.md 的 0.3.0 条目。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "c67a0eb"
+  ],
+  "next_steps": [],
+  "components": [
+    "loader",
+    "saves"
+  ]
+}

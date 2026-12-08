@@ -45,7 +45,7 @@ $taskBoardName = switch ($Circuit) {
   default { 'sandbox_sim_ring_closed_board.data' }
 }
 $taskBoard = if ($BoardFile) { $BoardFile } else { Join-Path $taskRepo (Join-Path 'build' $taskBoardName) }
-if (!(Test-Path -LiteralPath $taskBoard)) { throw "Missing sandbox simulator board: $taskBoard (run tools/sandbox-sim-boards.py)" }
+if (!(Test-Path -LiteralPath $taskBoard)) { throw "Missing sandbox simulator board: $taskBoard (run tools/circuit/sandbox-sim-boards.py)" }
 Copy-Item -LiteralPath $taskBoard -Destination (Join-Path $taskSchema 'circuit.data')
 $taskMods = @('dev.enter-board', 'dev.sandbox-sim')
 if ($Circuit -eq 'clock' -or $Circuit -eq 'edge' -or $Circuit -eq 'switch') {

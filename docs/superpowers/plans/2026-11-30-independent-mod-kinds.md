@@ -52,7 +52,7 @@
 
 ## 任务 3　接入 v16 读写
 
-涉及 `src/native.hpp` 中的 `detourSaveSchematic`、`src/symbol_profile.hpp`、任务 2 的保存模块、`tools/circuit_format.py` 的格式参考和新增实机探针。先确定固定构建 v16 实际加载路径、原始 16 位 kind 的读取点、两个实际落盘入口及其写入结果。校验构建指纹和接入指令。
+涉及 `src/native.hpp` 中的 `detourSaveSchematic`、`src/symbol_profile.hpp`、任务 2 的保存模块、`tools/circuit/circuit_format.py` 的格式参考和新增实机探针。先确定固定构建 v16 实际加载路径、原始 16 位 kind 的读取点、两个实际落盘入口及其写入结果。校验构建指纹和接入指令。
 
 约定 `resolveSavedKind(uint16_t, const std::vector<KindBinding>&, const IndependentKindRegistry&)` 返回原版 kind 或经稳定身份解析出的会话 kind。无法解析时返回带编号或 Mod 身份的错误。打开前先恢复事务并核对电路文件摘要，再用未截断的 kind 校验整个棋盘。写入时让原版序列化器产出暂存电路，收集该电路实际写出的扩展编号，通过任务 2 提交。纳入游戏的复制电路路径。
 

@@ -1,0 +1,39 @@
+﻿{
+  "id": "2026-09-20-sdk-host-foundation",
+  "date": "2026-09-20",
+  "time": "09:46:12",
+  "seq": 1,
+  "version": "v0.6.0",
+  "title": "扩展原生宿主与 SDK 地基",
+  "category": "feat",
+  "status": "released",
+  "summary": "0.6.0 引入符号画像、钩子链、事件总线、Board 句柄和原生 UI。",
+  "problem_before": "多个插件需要共享稳定的符号、事件和棋盘访问入口。",
+  "solution": "增加稳定符号别名、共享钩子链、事件订阅及版本化游戏服务。",
+  "reason": "让插件通过宿主接口协作并处理游戏生命周期。",
+  "files_affected": [
+    "VERSION",
+    "sdk/tc_event_api.h",
+    "sdk/tc_hook_api.h",
+    "sdk/tc_handle_api.h",
+    "sdk/tc_ui.h"
+  ],
+  "user_impact": "原生 Mod 可订阅游戏事件、访问棋盘并绘制界面。",
+  "tech_impact": "宿主承担符号解析、多插件调度以及对象句柄管理。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对版本提交与 SDK 头文件。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "5d54ea4"
+  ],
+  "next_steps": [],
+  "components": [
+    "sdk",
+    "compat"
+  ]
+}

@@ -30,7 +30,7 @@
    settings table and the pixels those settings describe - so "what is the game
    showing" can be answered offline from a RAM image.  Which RAM that is, and
    where its bytes come from, is the data bridge that still needs a real session
-   (see docs/PLAN-sandbox-simulator.md section 17). */
+   (see docs/archive/PLAN-sandbox-simulator.md section 17). */
 
 #include "memory.hpp"
 #include "netlist.hpp"

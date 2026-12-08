@@ -401,7 +401,7 @@ inline bool segmentsOverlap(const Point& a, const Point& b, const Point& c, cons
    fan-out, a trunk with branches, one net.  Two wires that merely *cross* are
    two nets when neither has an endpoint at the crossing, which is why a
    crossing is allowed here: refusing it would refuse layouts the game accepts
-   and cannot tell apart from a wrong one (docs/HANDOFF-component-m4.md 5.1).
+   and cannot tell apart from a wrong one (docs/archive/HANDOFF-component-m4.md 5.1).
 
    What is refused is everything that would join two nets by accident:
 

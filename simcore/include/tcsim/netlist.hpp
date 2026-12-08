@@ -1,5 +1,5 @@
 #pragma once
-/* L4 of the sandbox simulator (docs/PLAN-sandbox-simulator.md section 4.6):
+/* L4 of the sandbox simulator (docs/archive/PLAN-sandbox-simulator.md section 4.6):
    nets, pins and arcs, with runtime state next to the structure.
 
    The netlist is what tcsim will build from a board and what simcore runs on,

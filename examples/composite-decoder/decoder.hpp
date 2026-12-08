@@ -30,7 +30,7 @@
    What is still open is the *logic*: with the clearance rule relaxed, the
    offline truth table fails on 24 of the 32 patterns, because the line number
    here carries the newest bit in its least significant position while the type's
-   output pins run in `laneY` order.  docs/HANDOFF-component-m4.md section 5.1
+   output pins run in `laneY` order.  docs/archive/HANDOFF-component-m4.md section 5.1
    has the measurement, the rule that has to be probed on the real machine, and
    the order to fix things in.
 

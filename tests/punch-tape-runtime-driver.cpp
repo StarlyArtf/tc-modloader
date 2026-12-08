@@ -363,7 +363,7 @@ static Geometry geometry;
 
 /* The component-description builder moves its presenter context to this state
    right after a native setting commit (0x1a3b8 into that context, state 0x30);
-   measured while this feature was built, see docs/HANDOFF-punch-tape-runtime-constants.md. */
+   measured while this feature was built, see docs/archive/HANDOFF-punch-tape-runtime-constants.md. */
 static constexpr uint64_t kContextStateOffset = 0x1a3b8;
 static constexpr uint8_t kSettingsChangedState = 0x30;
 

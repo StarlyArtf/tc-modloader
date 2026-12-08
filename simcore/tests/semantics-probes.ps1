@@ -1,5 +1,5 @@
 # The measurements simcore's semantics were written against, kept runnable so
-# the claims in docs/PLAN-sandbox-simulator.md section 13.1 can be re-checked
+# the claims in docs/archive/PLAN-sandbox-simulator.md section 13.1 can be re-checked
 # instead of trusted.  Each probe prints what it found; the VCD next to it has
 # the transitions at full resolution.
 #

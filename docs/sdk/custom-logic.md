@@ -1,7 +1,8 @@
 # 原生逻辑回调
 
-若没有现成电路文件，优先用 [声明式元件接口](native-components.md)，直接声明引脚和
-回调即可。下面介绍保留兼容的手写电路版本 2 接口；`TCLogicIO` 的回调阶段与状态约定通用。
+新元件优先使用[编译期 Simplex](../guides/component-with-simplex.md)。需要选择运行时回调时，
+[声明式 C++ 元件接口](native-components.md)可直接声明引脚和回调。下面介绍手写电路的
+版本 2 接口，`TCLogicIO` 的回调阶段与状态约定通用。
 
 ABI：`sdk/tc_logic_api.h`（版本 2）。用途：让**自定义元件的行为由插件的 C++ 回调决定**，
 同时把关卡判定、内置元件、连线、暂停与重置继续交给游戏。
@@ -133,7 +134,7 @@ Native logic: registered custom 0x44424c385f303031 inputs=1 outputs=1 in0=(-2,0,
 - 内部电路只是**占位**：它决定回调被插入的位置和输入元组，语义完全由回调决定。
 
 生成定义后可解码一次交叉检查，例如
-`python tools/circuit_format.py build/and2_component.data`：组件数、引脚数与连线数
+`python tools/circuit/circuit_format.py build/and2_component.data`：组件数、引脚数与连线数
 不符时游戏可能"导入成功"却按错位解析。
 
 ## 诊断

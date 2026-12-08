@@ -7,7 +7,7 @@
 # board carrying them binds and advances instead of being refused with "has no
 # device in the library".
 #
-# The board is written by tools/kind-fixture.py: a level input into each kind's
+# The board is written by tools/circuit/kind-fixture.py: a level input into each kind's
 # data/control pins and an Output component on each output pin, so the game
 # itself compiles it (which is how the behaviour was read), and then the same
 # board is handed to the sandbox simulator.
@@ -28,7 +28,7 @@ foreach ($taskRequired in @($taskMod, (Join-Path $taskRepo 'dist\tc-loader.dll')
 }
 # The fixture is generated, not checked in: it is a handful of records the game's
 # own prototype table gave the pin offsets for.
-& python (Join-Path $taskRepo 'tools\kind-fixture.py') --out $taskCircuit --standalone 0x27 0x26 0x37
+& python (Join-Path $taskRepo 'tools\circuit\kind-fixture.py') --out $taskCircuit --standalone 0x27 0x26 0x37
 if ($LASTEXITCODE) { throw 'The storage fixture could not be written' }
 
 $taskSandbox = Join-Path $taskRepo ('build\sandbox-storage-' + [guid]::NewGuid().ToString('N'))

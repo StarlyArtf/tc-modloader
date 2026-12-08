@@ -1,4 +1,4 @@
-/* Test-only driver for tc.component.editor (docs/HANDOFF-component-editor.md §5).
+/* Test-only driver for tc.component.editor (docs/archive/HANDOFF-component-editor.md §5).
 
    It does what a player does and a script cannot: enter a level, put one
    editor-demo component on the board through the command bus, click its body so

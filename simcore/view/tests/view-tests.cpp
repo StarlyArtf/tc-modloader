@@ -604,7 +604,7 @@ void testHostPeripherals() {
     /* A board whose only component is a screen wired the way a live board wires
        it: a 1-bit Enable, 32-bit wires into the Setting and Value pins.  It has
        to build - the pixels themselves are the game's own business for now
-       (docs/PLAN-sandbox-simulator.md section 17). */
+       (docs/archive/PLAN-sandbox-simulator.md section 17). */
     tcsim::BoardView board;
     tcsim::BoardComponent wired;
     wired.kind = 0x5b;

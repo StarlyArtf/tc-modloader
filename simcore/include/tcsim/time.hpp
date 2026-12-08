@@ -1,5 +1,5 @@
 #pragma once
-/* L1 of the sandbox simulator (docs/PLAN-sandbox-simulator.md section 4.2):
+/* L1 of the sandbox simulator (docs/archive/PLAN-sandbox-simulator.md section 4.2):
    time is a 64-bit integer count of ticks, with one game unit equal to 1024
    ticks until the game's own constant is wired in.  A cycle is just a
    conversion point: the engine itself has no notion of one. */

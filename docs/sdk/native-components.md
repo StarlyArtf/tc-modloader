@@ -1,5 +1,7 @@
 # 声明式 C++ 元件
 
+这是可选的运行时回调方案。新元件的首选入口是[编译期 Simplex](../guides/component-with-simplex.md)。
+
 `sdk/tc_native_component.h` 提供 `tc::TCNativeComponent`（`tc_mod.h` 已包含）。
 作者只需声明稳定 ID、引脚和回调，不需要编写、导出或打包 `circuit.data`。
 加载器在 `tc_mod_load` 内自动生成连接结构、导入原型、写入声明代价并注册逻辑。

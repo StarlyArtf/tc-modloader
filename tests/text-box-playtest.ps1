@@ -28,7 +28,7 @@ $taskSandbox=Join-Path $taskRepo 'build\text-box-sandbox'
 $taskRoot=Join-Path $taskSandbox 'game'
 $taskOut=Join-Path $taskRepo 'build\text-box-out'
 
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $taskRepo 'build-text-box.ps1')
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $taskRepo 'examples/text-box/build.ps1')
 if ($LASTEXITCODE) { throw 'Text box build failed' }
 
 if (Test-Path -LiteralPath $taskSandbox) {

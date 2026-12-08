@@ -8,7 +8,7 @@
    keeps changing is exactly the thing that drifts.  It did: the viewer refused
    a board with a 3 Bit Decoder, a Register or a Splitter while the live Mod
    simulated the very same board.  The rows now come from
-   `kind_pins_generated.hpp`, which tools/kind-pins.py writes from
+   `kind_pins_generated.hpp`, which tools/circuit/kind-pins.py writes from
    build/kinds.txt, and a live board record that carries its own `inpins=` /
    `outpins=` (the Mod writes them for every component) outranks both.
 
@@ -18,7 +18,7 @@
 
    A kind that is not listed here is NOT guessed: the viewer still draws the
    component and reports it, which is the same rule the netlist builder
-   follows (docs/PLAN-sandbox-simulator.md red line 6, "器件不支持的电路要
+   follows (docs/archive/PLAN-sandbox-simulator.md red line 6, "器件不支持的电路要
    明说，不静默算错"). */
 
 #include "../include/tcsim/board.hpp"
@@ -46,7 +46,7 @@ struct KindGeometry {
     int8_t out_y[tcsim::KindPins::kMaxPins] = {};
     const char* name = "";
     /* Per-pin widths from the prototype table.  Regenerated from
-       build/kinds.txt by tools/kind-pins.py - the hand-written copy of this
+       build/kinds.txt by tools/circuit/kind-pins.py - the hand-written copy of this
        table is exactly what drifted out of date and made the viewer refuse a
        board the live Mod simulated. */
     uint16_t in_bits[tcsim::KindPins::kMaxPins] = {};
