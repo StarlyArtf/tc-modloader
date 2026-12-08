@@ -1,0 +1,26 @@
+type State Struct {
+    cells: Arr[U1],
+}
+
+var state = State {
+    cells: array(<U1>, 2),
+}
+
+def reset($value: State) None {
+    value.cells = array(<U1>, 2)
+}
+
+def write($value: State) None {
+    value.cells[0] = U1 1
+}
+
+def read(value: State) U1 {
+    return value.cells[0]
+}
+
+reset($state)
+write($state)
+if read(state) != U1 1 {
+    exit(2)
+}
+exit(0)

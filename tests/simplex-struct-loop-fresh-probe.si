@@ -1,0 +1,18 @@
+type State Struct {
+    count: U8,
+}
+
+var iterations = 0
+var state = State {
+    count: U8 0,
+}
+while iterations < 3 {
+    var next = state
+    next.count = next.count + (U8 1)
+    state = next
+    iterations += 1
+}
+if state.count != U8 3 {
+    exit(10 + Int state.count)
+}
+exit(0)

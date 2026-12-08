@@ -1,0 +1,28 @@
+var cells = array(<U8>, 8)
+
+def reallocate_local($target: Arr[U8]) None {
+    var local_alias = target
+    local_alias = array(<U8>, 16)
+    if local_alias.len() != 16 {
+        exit(48)
+    }
+    local_alias[0] = U8 0x9F
+    if local_alias[0] != U8 0x9F {
+        exit(49)
+    }
+    if target.len() != 8 {
+        exit(50)
+    }
+    if target[0] != U8 0 {
+        exit(51)
+    }
+}
+
+reallocate_local($cells)
+if cells.len() != 8 {
+    exit(52)
+}
+if cells[0] != U8 0 {
+    exit(53)
+}
+exit(0)

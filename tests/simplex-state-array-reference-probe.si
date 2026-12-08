@@ -1,0 +1,31 @@
+var cells = array(<U8>, 32)
+
+def reset_instance() None {
+    cells = array(<U8>, 32)
+}
+
+def write_ref($target: Arr[U8], index: Int, value: U8) None {
+    target[index] = value
+}
+
+def reallocate_ref($target: Arr[U8], capacity: Int) None {
+    target = array(<U8>, capacity)
+}
+
+def read_ref(target: Arr[U8], index: Int) U8 {
+    return target[index]
+}
+
+reset_instance()
+write_ref($cells, 7, U8 0x5A)
+if read_ref(cells, 7) != U8 0x5A {
+    exit(30)
+}
+reallocate_ref($cells, 32)
+if cells.len() != 32 {
+    exit(31)
+}
+if read_ref(cells, 7) != U8 0 {
+    exit(32)
+}
+exit(0)

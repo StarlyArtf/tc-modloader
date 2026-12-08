@@ -1,0 +1,21 @@
+var cells = array(<U8>, 8)
+
+def write_ref($target: Arr[U8], index: Int, value: U8) None {
+    target[index] = value
+}
+
+def middle($target: Arr[U8], index: Int, value: U8) None {
+    var local_alias = target
+    write_ref($local_alias, index, value)
+}
+
+def outer($target: Arr[U8], index: Int, value: U8) None {
+    var local_alias = target
+    middle($local_alias, index, value)
+}
+
+outer($cells, 4, U8 0xC3)
+if cells[4] != U8 0xC3 {
+    exit(57)
+}
+exit(0)

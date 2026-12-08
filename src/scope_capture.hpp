@@ -61,6 +61,7 @@ public:
     /* ---- render thread ---------------------------------------------------- */
 
     void setStateReader(StateReader reader) { reader_ = reader; }
+    void setPreferFirst(bool value) { preferFirst_ = value; }
 
     int configure(const TCSimChannelV1* channels, uint32_t count, uint32_t depth,
                   const TCCaptureTriggerV1* trigger) {
@@ -165,6 +166,15 @@ public:
         int inserted = 0;
         std::size_t at = 0;
         while ((at = text.find(step, at)) != std::string::npos) {
+            const auto contextStart = at > 300 ? at - 300 : 0;
+            const auto context = text.substr(contextStart, at - contextStart);
+            const auto decrement = context.rfind("cycle -= 1");
+            const auto refresh = context.rfind("mode_refresh()");
+            if (preferFirst_ && decrement != std::string::npos && refresh != std::string::npos &&
+                decrement < refresh) {
+                at += step.size();
+                continue;
+            }
             const std::size_t lineStart = text.rfind('\n', at);
             const std::size_t from = lineStart == std::string::npos ? 0 : lineStart + 1;
             std::size_t indentEnd = from;
@@ -210,13 +220,11 @@ public:
         if (count == 0 || depth == 0) return;
         if (held_ > 0 && cycle == lastCycle_) {
             /* The same cycle reported again.  A compiled program carries more
-               than one per-cycle call site (the burst loop and the single-step
-               path), so one cycle can tick twice; treating that as a rewind
-               would clear the ring on every cycle and leave a one-row window.
-               Rewrite the row instead - the later report is the settled one. */
+               than one per-cycle call site.  Stateful generated programs set
+               prefer-first because their commit precedes the first tick;
+               combinational programs keep the later, settled report. */
+            if (preferFirst_) return;
             write_ = (write_ + depth_ - 1) % depth_;
-            /* Undo the bookkeeping the first report did, so the rewrite puts
-               the window back exactly where it was. */
             if (held_ > 0) --held_;
             if (written_ > 0) --written_;
             writeRow(cycle);
@@ -305,6 +313,7 @@ private:
     std::atomic<uint8_t> recording_{0};
     std::atomic<bool> injected_{false};
     std::atomic<uint64_t> writeSeq_{0};
+    bool preferFirst_ = false;
     /* The ring: only the simulation thread writes these, the render thread
        only reads them after the sequence number. */
     uint32_t write_ = 0;

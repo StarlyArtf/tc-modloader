@@ -12,6 +12,7 @@
 # along with the loader log, so a failing run can be inspected afterwards.
 param(
   [Parameter(Mandatory=$true)][string]$Kind,
+  [string]$GameSource,
   [int]$X = 0,
   [int]$Y = 0,
   [int]$Rotation = 0,
@@ -37,7 +38,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $taskRepo = Split-Path $PSScriptRoot
-$taskGame = Split-Path $taskRepo
+$taskGame = if ($GameSource) { $GameSource } else { Split-Path $taskRepo }
 $taskValue = if ($Kind -like '0x*') { [Convert]::ToInt32($Kind, 16) } else { [int]$Kind }
 if ($taskValue -lt 1 -or $taskValue -gt 255) { throw "Kind must be 1..255 (got $Kind)" }
 $taskProbe = Join-Path $taskRepo 'build\kind-oracle-probe.dll'

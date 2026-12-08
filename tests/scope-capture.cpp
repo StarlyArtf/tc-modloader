@@ -116,10 +116,10 @@ int main() {
     check(status.rows == 1 && status.restarts == 1 && status.first_cycle == 0,
           "a restart did not clear the capture");
 
-    /* A compiled program carries more than one per-cycle call site, so one
-       cycle can tick twice.  That is not a rewind and not a second row: the
-       later report rewrites the row.  Treating it as a restart would clear the
-       ring every cycle, which is exactly the one-row window this guards. */
+    /* A compiled program can report one cycle twice.  The first report follows
+       the committed state at `cycle += 1`; a second same-cycle report belongs
+       to a refresh/reposition path and must not overwrite committed data. */
+    capture.setPreferFirst(true);
     capture.start();
     for (uint64_t cycle = 0; cycle < 4; ++cycle) {
         poke(0, cycle);
@@ -132,11 +132,61 @@ int main() {
     check(capture.read(cycles, values, 8, &rows) == TC_SIM_CAPTURE_OK && rows == 4,
           "a doubly reported cycle did not stay one row");
     check(cycles[0] == 0 && cycles[3] == 3, "the doubly reported cycles are wrong");
-    check(values[1] == 0x80 && values[7] == 0x83,
-          "the later report of a cycle did not rewrite its row");
+    check(values[1] == 1 && values[7] == 4,
+          "a refresh report overwrote the committed cycle");
     capture.fill(&status);
     check(status.restarts == 0 && status.gaps == 0 && status.written == 4,
           "a repeated cycle was counted as a restart or a gap");
+    capture.setPreferFirst(false);
+
+    /* Combinational programs keep the later settled report. */
+    check(capture.configure(channels, 2, 4, nullptr) == TC_SIM_CAPTURE_OK,
+          "combinational duplicate capture could not be configured");
+    capture.start();
+    poke(8, 1);
+    capture.tick(0);
+    poke(8, 0x81);
+    capture.tick(0);
+    rows = 4;
+    check(capture.read(cycles, values, 4, &rows) == TC_SIM_CAPTURE_OK && rows == 1,
+          "combinational duplicate capture did not keep one row");
+    check(values[1] == 0x81,
+          "the later combinational report did not overwrite the first");
+
+    /* Mixed state and combinational channels: state advances once per cycle,
+       and the first state-advancing report owns the row, including the
+       combinational columns sampled with it. */
+    TCSimChannelV1 mixedChannels[3] = {channels[0], channels[1], channels[1]};
+    mixedChannels[0].bits = 8;
+    mixedChannels[2].byte_offset = 16;
+    capture.setPreferFirst(true);
+    check(capture.configure(mixedChannels, 3, 4, nullptr) == TC_SIM_CAPTURE_OK,
+          "mixed capture could not be configured");
+    capture.start();
+    for (uint64_t cycle = 10; cycle < 13; ++cycle) {
+        const uint64_t state = cycle - 9;
+        poke(0, state);
+        poke(8, 0x55 + (state - 1) * 0x11);
+        poke(16, 0xA5 + (state - 1) * 0x11);
+        capture.tick(cycle);
+        poke(8, 0xee);
+        poke(16, 0xee);
+        capture.tick(cycle);
+    }
+    rows = 4;
+    check(capture.read(cycles, values, 4, &rows) == TC_SIM_CAPTURE_OK && rows == 3,
+          "mixed duplicate capture did not keep one row");
+    check(cycles[0] == 10 && cycles[1] == 11 && cycles[2] == 12,
+          "mixed capture lost a state-advancing cycle");
+    check(values[0] == 1 && values[1] == 0x55 && values[2] == 0xA5,
+          "the first mixed row is wrong");
+    check(values[3] == 2 && values[4] == 0x66 && values[5] == 0xB6,
+          "state advancement or combinational sampling is wrong");
+    check(values[6] == 3 && values[7] == 0x77 && values[8] == 0xC7,
+          "the last mixed row is wrong");
+    capture.fill(&status);
+    check(status.written == 3 && status.restarts == 0 && status.gaps == 0,
+          "a mixed refresh was counted as a state-advancing cycle");
 
     /* The ring keeps the most recent `depth` cycles and reports the oldest
        first, which is the pre-trigger window. */
@@ -250,6 +300,82 @@ int main() {
     std::string other = "def other() None {\n    var x = 1\n}\n";
     check(store().inject(other) == 0 && other.find("tc_scope_tick") == std::string::npos,
           "a program with no cycle step was rewritten");
+
+    std::string paced =
+        "def mode_run(target: Int) None {\n"
+        "    while cycle < target {\n"
+        "        cycle += 1 // real cycle\n"
+        "    }\n"
+        "    while cycle > run_target_cycle {\n"
+        "        sleep(1.ms())\n"
+        "        cycle -= 1\n"
+        "        mode_refresh()\n"
+        "        cycle += 1 // pacing rollback, not a state step\n"
+        "    }\n"
+        "}\n";
+    store().setPreferFirst(false);
+    std::string combinationalPaced = paced;
+    const int combinationalPacedSites = store().inject(combinationalPaced);
+    check(combinationalPacedSites == 2,
+          "combinational compilation did not keep both per-cycle reports");
+    store().setPreferFirst(true);
+    const int pacedSites = store().inject(paced);
+    check(pacedSites == 1,
+          "the pacing rollback cycle was mistaken for a state-advancing cycle");
+    size_t tickCount = 0;
+    for (size_t at = 0; (at = paced.find("tc_scope_tick", at)) != std::string::npos;
+         at += 13)
+        ++tickCount;
+    check(tickCount == 1, "pacing rollback overwrote a captured cycle");
+    store().setPreferFirst(false);
+
+    /* The sampling mode is selected per compilation.  Recompile both ways and
+       exercise duplicate reports so the mode is proven to affect capture, not
+       just the injection count. */
+    std::string recompiledCombination = paced;
+    check(store().inject(recompiledCombination) == 2,
+          "recompilation did not restore combinational sampling");
+    capture.configure(channels, 2, 4, nullptr);
+    capture.start();
+    poke(8, 0x21);
+    capture.tick(20);
+    poke(8, 0x31);
+    capture.tick(20);
+    rows = 4;
+    check(capture.read(cycles, values, 4, &rows) == TC_SIM_CAPTURE_OK && rows == 1 &&
+              values[1] == 0x31,
+          "a combinational recompile did not keep the later report");
+
+    std::string recompiledState = paced;
+    store().setPreferFirst(true);
+    check(store().inject(recompiledState) == 1,
+          "recompilation did not restore state sampling");
+    capture.configure(channels, 2, 4, nullptr);
+    capture.start();
+    poke(8, 0x41);
+    capture.tick(30);
+    poke(8, 0x51);
+    capture.tick(30);
+    rows = 4;
+    check(capture.read(cycles, values, 4, &rows) == TC_SIM_CAPTURE_OK && rows == 1 &&
+              values[1] == 0x41,
+          "a stateful recompile did not keep the first report");
+
+    /* A simulation reset moves back to cycle zero.  The ring restarts while
+       retaining the stateful sampling mode compiled for this program. */
+    poke(8, 0x61);
+    capture.tick(0);
+    poke(8, 0x71);
+    capture.tick(0);
+    rows = 4;
+    check(capture.read(cycles, values, 4, &rows) == TC_SIM_CAPTURE_OK && rows == 1 &&
+              cycles[0] == 0 && values[1] == 0x61,
+          "simulation reset did not restart the stateful capture cleanly");
+    capture.fill(&status);
+    check(status.restarts == 1 && status.written == 1,
+          "simulation reset bookkeeping is wrong");
+
+    store().setPreferFirst(false);
 
     if (failures == 0)
         std::cout << "PASS scope capture: ring window, gaps, restarts, trigger and injection\n";

@@ -1,0 +1,23 @@
+type State Struct {
+    count: U8,
+}
+
+var state = State {
+    count: U8 0,
+}
+
+def step(value: State, a: U1, b: U1) State {
+    var result = value
+    result.count = result.count + (U8 1)
+    return result
+}
+
+var iterations = 0
+while iterations < 3 {
+    state = step(state, U1 0, U1 0)
+    iterations += 1
+}
+if state.count != U8 3 {
+    exit(10 + Int state.count)
+}
+exit(0)

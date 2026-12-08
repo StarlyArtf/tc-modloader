@@ -82,6 +82,7 @@ std::vector<std::pair<uint64_t, std::string>> sweep_rows;
    beside a kind is how a board gets driven without the level's own input_replay. */
 std::vector<std::tuple<int, int, int>> extra_placements;
 int extra_index = 0;
+bool target_placed = false;
 /* The game's simulator model, captured from a hook; `preorder` needs it to
    recompile the board (see `recompile`). */
 void* sim_model = nullptr;
@@ -522,6 +523,7 @@ void frame() {
                 enter(Step::kDone);
                 return;
             }
+            target_placed = true;
             enter(Step::kWaitForPlacement);
             return;
         }
@@ -549,6 +551,22 @@ void frame() {
                 finish(format("FAIL kind-oracle place state=%u result=%d kind=0x%02x\n", status.state,
                               status.result, target_kind));
                 enter(Step::kDone);
+                return;
+            }
+            if (!target_placed) {
+                const int submitted = place(commands, board_handle, target_kind, target_x, target_y,
+                                            target_rotation);
+                logLine(format("kind-oracle: target kind=0x%02x at %d,%d rot=%d submit=%d request=%llu",
+                               target_kind, target_x, target_y, target_rotation, submitted,
+                               static_cast<unsigned long long>(request)));
+                if (submitted != TC_COMMAND_OK) {
+                    finish(format("FAIL kind-oracle place submit=%d kind=0x%02x\n",
+                                  submitted, target_kind));
+                    enter(Step::kDone);
+                    return;
+                }
+                target_placed = true;
+                enter(Step::kWaitForPlacement);
                 return;
             }
             enter(Step::kWantCompile);
@@ -683,7 +701,10 @@ void frame(void*, const TCFrame*) { oracle::frame(); }
    has to own `igInvisibleButton` because only one hook can: `enter_board_load`
    installs its own on top of ours when it sees `host->create_hook` already
    taken, so the final chain is oracle -> enter-board -> original. */
-extern "C" TC_MOD_EXPORT int tc_mod_load(const TCHost* h, TCPlugin* plugin) {
+#ifndef TC_KIND_ORACLE_ENTRY
+#define TC_KIND_ORACLE_ENTRY tc_mod_load
+#endif
+extern "C" TC_MOD_EXPORT int TC_KIND_ORACLE_ENTRY(const TCHost* h, TCPlugin* plugin) {
     if (!h || !plugin || h->api_version != TC_MOD_API_VERSION || plugin->size < sizeof(TCPlugin)) return 1;
     host = h;
     target_kind = parseNumber(std::getenv("TC_KIND_ORACLE_KIND"), -1);

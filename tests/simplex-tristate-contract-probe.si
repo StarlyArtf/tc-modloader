@@ -1,0 +1,16 @@
+type DriveResult Struct {out0: U8, drive0: U1,}
+
+def evaluate(in0: U8, in1: U1, driven0: U1) DriveResult {
+    return DriveResult {out0: in0, drive0: in1 & driven0}
+}
+
+let enabled = evaluate(U8 0xA5, U1 1, U1 1)
+if enabled.out0 != (U8 0xA5) || enabled.drive0 != (U1 1) { exit(1) }
+
+let disabled = evaluate(U8 0xA5, U1 0, U1 1)
+if disabled.drive0 != (U1 0) { exit(2) }
+
+let disconnected = evaluate(U8 0, U1 1, U1 0)
+if disconnected.drive0 != (U1 0) { exit(3) }
+
+exit(0)

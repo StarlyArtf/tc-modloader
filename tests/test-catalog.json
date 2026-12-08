@@ -95,6 +95,29 @@
       "description": "WordWatchee 64: the value_size clamp in the pinned executable and the shader's 33..64 bit digit extraction."
     },
     {
+      "id": "simplex-array-probes",
+      "tier": "fast",
+      "runner": "powershell",
+      "path": "tests/simplex-array-probe-matrix.ps1",
+      "arguments": [
+        "-Check"
+      ],
+      "timeoutSeconds": 120,
+      "requiresBuild": false,
+      "requiresGame": true,
+      "description": "Compile and execute native flattened-array probes with the pinned original compiler: fixed and dynamic indexing, loops, runtime allocation, reset, references, aliases, instance isolation, U1-U64 elements, and arrays larger than 64 elements."
+    },
+    {
+      "id": "flat-array-compile",
+      "tier": "fast",
+      "runner": "powershell",
+      "path": "tests/flat-array-compile.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": false,
+      "requiresGame": true,
+      "description": "Generate native flattened-array wrappers through the production parser and code generator, then compile and execute them with the pinned original compiler for U1-U64 elements, write enable, dynamic addresses, reset and capacities over 64."
+    },
+    {
       "id": "package-manager",
       "tier": "fast",
       "runner": "node",
@@ -1182,6 +1205,96 @@
       "requiresBuild": false,
       "requiresGame": false,
       "description": "The component catalogue behind TC_SERVICE_COMPONENT_REGISTRY: a declared type keeps its pins, costs and owner; the compiled shape overrides widths without losing declared names; a refusal is an inactive entry with the bridge's reason; unknown ids, bad indexes and malformed query structs are told apart; a rejected Mod takes its types with it."
+    },
+    {
+      "id": "declarative-component-package",
+      "tier": "fast",
+      "runner": "powershell",
+      "path": "tests/declarative-component-package.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": false,
+      "requiresGame": false,
+      "description": "Pack and scan private component resources and reapply changed declarative packages."
+    },
+    {
+      "id": "declarative-components",
+      "tier": "fast",
+      "runner": "powershell",
+      "path": "tests/declarative-components.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": false,
+      "requiresGame": false,
+      "description": "Check YAML declarations, package rollback, native prototype layout, Simplex signatures and lexical array-alias normalization."
+    },
+    {
+      "id": "declarative-components-game",
+      "tier": "game",
+      "runner": "powershell",
+      "path": "tests/declarative-components-playtest.ps1",
+      "timeoutSeconds": 600,
+      "requiresBuild": true,
+      "requiresGame": true,
+      "description": "Run declarative inline, external and stateful Simplex in the pinned game. Check full-width counter carry and wrap, single and dual RAM, pause/refresh, reset, two-kind save remapping and preservation of a saved pair when a required declaration is removed. Explicit cases cover the RAM width matrix and two same-kind RAM instances."
+    },
+    {
+      "id": "declarative-appearance-game",
+      "tier": "game",
+      "runner": "powershell",
+      "path": "tests/declarative-appearance-playtest.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": true,
+      "requiresGame": true,
+      "description": "Validate the declarative sprite coordinate contract in the pinned game: canvas centre and record point share the rotation pivot, visible content uses transparent margins, odd and even cell canvases align with asymmetric geometry, grid/corner/origin/pin markers survive four rotations and save/reopen, the game's captured-path query serves each same-named PNG separately, and the placement preview uses the same transform. Selection-border and ordinary manual-selection behavior remain separate evidence gates."
+    },
+    {
+      "id": "independent-kinds",
+      "tier": "fast",
+      "runner": "powershell",
+      "path": "tests/independent-kinds.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": false,
+      "requiresGame": false,
+      "description": "Independent kind allocation, visibility, duplicate IDs and lifetime."
+    },
+    {
+      "id": "independent-kind-save",
+      "tier": "fast",
+      "runner": "powershell",
+      "path": "tests/independent-kind-save.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": false,
+      "requiresGame": false,
+      "description": "Independent kind sidecar validation, paired save recovery and v16 remapping."
+    },
+    {
+      "id": "independent-kind-native-read",
+      "tier": "game",
+      "runner": "powershell",
+      "path": "tests/independent-kind-playtest.ps1",
+      "timeoutSeconds": 240,
+      "requiresBuild": true,
+      "requiresGame": true,
+      "description": "Native v16 load: keep the vanilla board writable and reject missing or mismatched Mod bindings before editing."
+    },
+    {
+      "id": "independent-kind-native-menu",
+      "tier": "game",
+      "runner": "powershell",
+      "path": "tests/independent-kind-menu-playtest.ps1",
+      "timeoutSeconds": 120,
+      "requiresBuild": true,
+      "requiresGame": true,
+      "description": "Two Mods register independent AND gates with the same local ID and appear in the original menu as kinds 125 and 126. The first retains its kind, pins, wire, sprite and cost after native placement."
+    },
+    {
+      "id": "independent-kind-native-sim",
+      "tier": "game",
+      "runner": "powershell",
+      "path": "tests/independent-kind-sim-playtest.ps1",
+      "timeoutSeconds": 210,
+      "requiresBuild": true,
+      "requiresGame": true,
+      "description": "Fill all 131 independent kinds, verify the original menu and capacity error, run the native half-adder truth table and save for kinds 125, 126, 128 and 255, then reopen kind 255. Fixture generation uses Python with python-snappy."
     },
     {
       "id": "component-render-text-box",

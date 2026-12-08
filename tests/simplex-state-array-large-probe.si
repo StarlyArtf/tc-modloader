@@ -1,0 +1,42 @@
+var bits = array(<U1>, 1024)
+var bytes = array(<U8>, 512)
+
+def reset_large() None {
+    bits = array(<U1>, 1024)
+    bytes = array(<U8>, 512)
+}
+
+def fill_large() None {
+    var index = 0
+    while index < 1024 {
+        bits[index] = U1 (index & 1)
+        index += 1
+    }
+    index = 0
+    while index < 512 {
+        bytes[index] = U8 (index & 255)
+        index += 1
+    }
+}
+
+reset_large()
+fill_large()
+if bits.len() != 1024 {
+    exit(60)
+}
+if bytes.len() != 512 {
+    exit(61)
+}
+if bits[1023] != U1 1 {
+    exit(62)
+}
+if bits[1022] != U1 0 {
+    exit(63)
+}
+if bytes[255] != U8 255 {
+    exit(64)
+}
+if bytes[511] != U8 255 {
+    exit(65)
+}
+exit(0)

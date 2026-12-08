@@ -1,0 +1,53 @@
+var cells = array(<U8>, 128)
+
+def reset_instance() None {
+    cells = array(<U8>, 128)
+}
+
+def write_at(index: Int, value: U8) None {
+    cells[index] = value
+}
+
+def read_at(index: Int) U8 {
+    return cells[index]
+}
+
+def fill_loop() None {
+    var index = 0
+    while index < 128 {
+        cells[index] = U8 index
+        index += 1
+    }
+}
+
+reset_instance()
+if cells.len() != 128 {
+    exit(10)
+}
+cells[0] = U8 0x12
+cells[127] = U8 0xA5
+if cells[0] != U8 0x12 {
+    exit(11)
+}
+if cells[127] != U8 0xA5 {
+    exit(12)
+}
+write_at(63, U8 0x7E)
+if read_at(63) != U8 0x7E {
+    exit(13)
+}
+fill_loop()
+if cells[9] != U8 9 {
+    exit(14)
+}
+if cells[127] != U8 127 {
+    exit(15)
+}
+reset_instance()
+if cells.len() != 128 {
+    exit(16)
+}
+if cells[63] != U8 0 {
+    exit(17)
+}
+exit(0)

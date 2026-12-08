@@ -3,6 +3,16 @@
 SDK 是一组头文件（`sdk/`），描述加载器暴露给原生插件的 C ABI 与已核实的内存布局封装。
 它只覆盖本构建已实测的部分，不做猜测式调用。
 
+## 元件开发路线
+
+**独立 Mod 元件是新元件的首选开发路线。** 在 `tc_mod_load` 中通过 `tc.component.types` V3 的 `registerIndependent` 注册，提供稳定的 Mod 内本地 ID。加载器返回本次分配的游戏编号。复制或分享 v16 电路时，把相邻的 `circuit.data.tcmod.json` 连同 `circuit.data` 一起带上。
+
+当前可分配 `125–255`，共 131 个独立编号。槽位用完时，注册返回 `TC_COMPONENT_TYPES_ERR_CAPACITY`。当前独立类型复用 `builtin/AND` 的引脚、外观、代价和逻辑。Steam 修改版 `compile.dll` 的兼容性待验证。注册用法见 [独立 AND 示例](../../examples/independent-and/plugin.cpp)。
+
+在 2.1.334 和原版 `compile.dll` 上，已验证 131 个独立编号同时注册并进入原版菜单，并验证 `125`、`126`、`128`、`255` 的放置、真值表与保存，以及 `255` 的重开。
+
+需要自定义 C++ 回调或引脚时，目前使用 [声明式 C++ 元件接口](native-components.md)。已有电路定义和玩家自制元件继续使用 [电路导入与自定义元件接口](game-model.md)。
+
 ## 头文件地图
 
 | 头文件 | 内容 | 参考 |

@@ -22,13 +22,14 @@
 #
 # Telling "our picture" from "the game's own" needs a signature the board itself
 # never draws, so the case runs the Mod twice:
-#   green  the Mod registers deliberately garish (magenta) pictures for all 22 of
+#   green  the Mod registers deliberately garish (magenta) pictures for all 65 of
 #          its types, from a directory this case writes;
 #   red    the Mod registers nothing (TC_FLOATOPS_PICTURES=0) and the same flow
 #          photographs the same three surfaces.
 # Magenta in the green card/drawer pictures and none in the red ones proves V5;
 # the same purple ghost body in both runs proves V6 independently of the picture.
 param(
+  [string]$GameSource,
   [int]$Seconds = 240,
   # The window the case runs in: the palette list only draws at a window as large
   # as the player's own (the same 2536x1452 the icon research case uses).
@@ -39,7 +40,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $taskRepo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$taskGame = (Resolve-Path -LiteralPath (Join-Path $taskRepo '..')).Path
+$taskGame = if ($GameSource) { (Resolve-Path -LiteralPath $GameSource).Path } else { (Resolve-Path -LiteralPath (Join-Path $taskRepo '..')).Path }
 $taskCompiler = if ($env:TC_MINGW_BIN) { $env:TC_MINGW_BIN } else { 'C:\msys64\ucrt64\bin' }
 $taskCxx = Join-Path $taskCompiler 'g++.exe'
 $taskSandbox = Join-Path $taskRepo ('build\picture-' + [guid]::NewGuid().ToString('N'))
@@ -65,8 +66,20 @@ foreach ($taskRequired in @($taskCxx, (Join-Path $taskRepo 'dist\tc-loader.dll')
 if ($LASTEXITCODE) { throw 'Float Ops build failed' }
 $taskShipped = Join-Path $taskRepo 'build\float-ops-package\files\asset\float-ops-icons'
 $taskShippedIcons = @(Get-ChildItem -LiteralPath $taskShipped -Filter '*.png' -ErrorAction Stop)
-if ($taskShippedIcons.Count -ne 22) {
-  throw "The package must ship the 22 component pictures, it has $($taskShippedIcons.Count)"
+$taskIconTool = Join-Path $taskRepo 'build\float-ops\icons.exe'
+$taskManifestIds = @(& $taskIconTool --list)
+if ($LASTEXITCODE) { throw 'Float Ops could not export its picture manifest' }
+$taskManifestIds = @($taskManifestIds | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+$taskDuplicateIds = @($taskManifestIds | Group-Object | Where-Object Count -ne 1)
+if ($taskDuplicateIds.Count) {
+  throw "Float Ops manifest contains duplicate component ids: $($taskDuplicateIds.Name -join ',')"
+}
+$taskExpectedFiles = @($taskManifestIds | ForEach-Object { "$_.png" })
+$taskActualFiles = @($taskShippedIcons.Name)
+$taskMissing = @($taskExpectedFiles | Where-Object { $_ -notin $taskActualFiles })
+$taskUnexpected = @($taskActualFiles | Where-Object { $_ -notin $taskExpectedFiles })
+if ($taskMissing.Count -or $taskUnexpected.Count) {
+  throw "Float Ops picture manifest mismatch; missing=$($taskMissing -join ','); unexpected=$($taskUnexpected -join ',')"
 }
 
 New-Item -ItemType Directory -Force $taskRoot, $taskProfile, (Join-Path $taskRoot 'mods'),
@@ -201,11 +214,11 @@ function Assert-TaskContains([string]$Needle) {
   }
 }
 
-Assert-TaskContains 'Component render: picture control armed (create_texture_unsafe + create_texture)'
+Assert-TaskContains 'Component render: picture control armed (create_texture_unsafe + create_texture; captured path query)'
 Assert-TaskContains 'Component render: placement preview control armed'
 Assert-TaskContains 'Component render: placement preview taken over for custom='
 Assert-TaskContains 'Component picture: com_custom_5058442071141929777 is served from'
-Assert-TaskContains 'float-ops V5: 22 of 22 component pictures registered from'
+Assert-TaskContains ("float-ops V5: {0} of {0} component pictures registered from" -f $taskManifestIds.Count)
 Assert-TaskContains 'float-ops V5: picture registration disabled by TC_FLOATOPS_PICTURES'
 foreach ($taskStage in @('card', 'drawer', 'ghost', 'after')) {
   Assert-TaskContains ("stage $taskStage frame")

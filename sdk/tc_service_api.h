@@ -282,7 +282,7 @@ typedef struct TCBoardApiV5 {
 
 /* Which pin of which component sits on one end of a wire.  The game connects
    geometrically: a pin's position on the grid is its component's position plus
-   the pin's relative offset (what read_component_pins reports), and a wire end
+   the pin's relative offset (from read_component_pins) rotated with the component. A wire end
    that lands on that point is the connection the player sees.  The campaign
    level's wire from (9,0) to (-9,0), the output pin at (10,0) whose input port
    is (-1,0) and the input pin at (-10,0) whose port is (1,0) are the measured
@@ -960,6 +960,7 @@ typedef struct TCComponentComposeApiV1 {
 #define TC_SERVICE_COMPONENT_TYPES "tc.component.types"
 #define TC_COMPONENT_TYPES_API_VERSION_1 1u
 #define TC_COMPONENT_TYPES_API_VERSION_2 2u
+#define TC_COMPONENT_TYPES_API_VERSION_3 3u
 #define TC_COMPONENT_TYPES_VERSION_2 2u
 #define TC_COMPONENT_TYPES_VERSION_3 3u
 
@@ -974,6 +975,7 @@ typedef struct TCComponentComposeApiV1 {
                                                    component model may change (a board
                                                    is up, or the caller is off the game
                                                    thread); retry from the main menu */
+#define TC_COMPONENT_TYPES_ERR_CAPACITY (-8)    /* no verified independent kinds remain */
 
 /* Configuration migration.  A configuration is saved with the schema its
    definition declared at the time, so a release that changes the layout leaves
@@ -1186,6 +1188,32 @@ typedef struct TCComponentTypesApiV2 {
     int (*register_definition)(void* context,const TCComponentTypeDefinitionV2* definition);
     int (*register_definition_v3)(void* context,const TCComponentTypeDefinitionV3* definition);
 } TCComponentTypesApiV2;
+
+#define TC_INDEPENDENT_KIND_DEFINITION_VERSION_1 1u
+
+/* A component with its own game kind. The loader takes the Mod ID from the
+   caller's host context and copies both strings during registration.
+   Version 1 reuses the named built-in prototype and its simulator behavior. */
+typedef struct TCIndependentKindDefinitionV1 {
+    uint32_t size;
+    uint32_t version;
+    uint64_t local_id;
+    const char* name;
+    const char* builtin_type_id;
+    int32_t menu_order;
+    uint32_t reserved0;
+} TCIndependentKindDefinitionV1;
+
+typedef struct TCComponentTypesApiV3 {
+    uint32_t size;
+    uint32_t version;
+    void* context;
+    int (*register_definition)(void* context,const TCComponentTypeDefinitionV2* definition);
+    int (*register_definition_v3)(void* context,const TCComponentTypeDefinitionV3* definition);
+    /* Call during tc_mod_load. On success, writes the current session's kind. */
+    int (*register_independent)(void* context,const TCIndependentKindDefinitionV1* definition,
+                                uint32_t* game_kind);
+} TCComponentTypesApiV3;
 
 /* tc.component.runtime V1: register a brand-new component type while the game
    is already running, for an editor that creates components from source.

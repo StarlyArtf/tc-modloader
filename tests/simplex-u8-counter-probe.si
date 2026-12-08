@@ -1,0 +1,30 @@
+type State Struct {
+    count: U8,
+}
+
+var state = State {
+    count: U8 0,
+}
+
+def reset($value: State) None {
+    value.count = U8 0
+}
+
+def step($value: State, a: U1, b: U1) None {
+    value.count = value.count + (U8 1)
+}
+
+def read(value: State) U8 {
+    return value.count
+}
+
+reset($state)
+var iterations = 0
+while iterations < 3 {
+    step($state, U1 0, U1 0)
+    iterations += 1
+}
+if read(state) != U8 3 {
+    exit(10 + Int read(state))
+}
+exit(0)

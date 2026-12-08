@@ -16,8 +16,14 @@ inline bool withinWindow(int32_t wireX,int32_t wireY,int32_t componentX,int32_t 
    pin's input port (10,0)+(-1,0) and the input pin's output port
    (-10,0)+(1,0). */
 inline bool pinSitsOnPoint(int32_t wireX,int32_t wireY,int32_t componentX,int32_t componentY,
-                           int32_t pinOffsetX,int32_t pinOffsetY){
-    return componentX+pinOffsetX==wireX&&componentY+pinOffsetY==wireY;
+                           int32_t pinOffsetX,int32_t pinOffsetY,uint8_t rotation=0){
+    const int32_t x=wireX-componentX,y=wireY-componentY;
+    switch(rotation&3u){
+    case 1: return x==-pinOffsetY&&y==pinOffsetX;
+    case 2: return x==-pinOffsetX&&y==-pinOffsetY;
+    case 3: return x==pinOffsetY&&y==-pinOffsetX;
+    default: return x==pinOffsetX&&y==pinOffsetY;
+    }
 }
 inline void fillEnd(TCWireEndV1& end,int32_t x,int32_t y){
     end={};

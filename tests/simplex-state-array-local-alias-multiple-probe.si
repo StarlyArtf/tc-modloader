@@ -1,0 +1,20 @@
+var cells = array(<U8>, 8)
+
+def write_two_aliases($target: Arr[U8]) None {
+    var first = target
+    var second = target
+    first[1] = U8 0xA1
+    if second[1] != U8 0xA1 {
+        exit(54)
+    }
+    second[2] = U8 0xB2
+    if first[2] != U8 0xB2 {
+        exit(55)
+    }
+}
+
+write_two_aliases($cells)
+if cells[1] != U8 0xA1 || cells[2] != U8 0xB2 {
+    exit(56)
+}
+exit(0)

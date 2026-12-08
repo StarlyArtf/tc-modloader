@@ -140,10 +140,9 @@ try {
   & $taskIconTool $taskIcons | Out-Host
   if ($LASTEXITCODE) { throw 'Float Ops icon generation failed' }
   $taskIconCount = @(Get-ChildItem -LiteralPath $taskIcons -Filter '*.png').Count
-  # Every registered type gets a picture: 22 families, minus the FP64 FMA, times
-  # the three widths (plan 6.4.1).
-  if ($taskIconCount -ne 65) {
-    throw "Expected the 65 component pictures, the generator wrote $taskIconCount"
+  $taskManifestCount = @(& $taskIconTool --list).Count
+  if ($LASTEXITCODE -or $taskIconCount -ne $taskManifestCount) {
+    throw "Expected $taskManifestCount component pictures from the catalogue, the generator wrote $taskIconCount"
   }
 
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'mod.json') -Destination $taskStage

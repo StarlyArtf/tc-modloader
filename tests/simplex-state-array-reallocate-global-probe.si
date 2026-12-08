@@ -1,0 +1,20 @@
+var first = array(<U8>, 8)
+var second = array(<U8>, 1)
+
+first[0] = U8 0x11
+second = array(<U8>, 4)
+second[0] = U8 0x66
+
+if first.len() != 8 {
+    exit(58)
+}
+if first[0] != U8 0x11 {
+    exit(59)
+}
+if second.len() != 4 {
+    exit(60)
+}
+if second[0] != U8 0x66 {
+    exit(61)
+}
+exit(0)

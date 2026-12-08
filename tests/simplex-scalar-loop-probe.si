@@ -1,0 +1,8 @@
+var iterations = 0
+while iterations < 3 {
+    iterations += 1
+}
+if iterations != 3 {
+    exit(10 + iterations)
+}
+exit(0)

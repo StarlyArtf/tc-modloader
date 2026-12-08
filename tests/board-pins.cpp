@@ -88,6 +88,14 @@ int main(){
  require(tc::board_connect::pinSitsOnPoint(-9,0,-10,0,1,0),"the input pin's port was not matched");
  require(!tc::board_connect::pinSitsOnPoint(9,0,10,0,1,0),"a wrong port offset was accepted");
  require(!tc::board_connect::pinSitsOnPoint(-9,1,-10,0,1,0),"a wire end off the port was accepted");
+ require(tc::board_connect::pinSitsOnPoint(12,-6,10,-5,-1,-2,1),
+         "the 90-degree pin did not match its wire end");
+ require(tc::board_connect::pinSitsOnPoint(11,-3,10,-5,-1,-2,2),
+         "the 180-degree pin did not match its wire end");
+ require(tc::board_connect::pinSitsOnPoint(8,-4,10,-5,-1,-2,3),
+         "the 270-degree pin did not match its wire end");
+ require(!tc::board_connect::pinSitsOnPoint(9,-7,10,-5,-1,-2,1),
+         "the unrotated pin matched after rotation");
  require(tc::board_connect::withinWindow(9,0,10,0)&&tc::board_connect::withinWindow(-9,0,-10,0),"a nearby component was filtered out");
  require(!tc::board_connect::withinWindow(9,0,10+tc::board_connect::kSearchWindow+1,0),"a far component was not filtered out");
  std::cout<<"PASS board pins: built-in kind enumeration guards and pin decode\n";

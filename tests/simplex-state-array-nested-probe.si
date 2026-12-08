@@ -1,0 +1,20 @@
+var rows = array(<Arr[U16]>, 4)
+
+def reset_nested() None {
+    rows = array(<Arr[U16]>, 4)
+    var row = 0
+    while row < 4 {
+        rows[row] = array(<U16>, 8)
+        row += 1
+    }
+}
+
+reset_nested()
+rows[2][5] = U16 0xA55A
+if rows[2][5] != U16 0xA55A {
+    exit(72)
+}
+if rows[1][5] != U16 0 {
+    exit(73)
+}
+exit(0)

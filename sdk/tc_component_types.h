@@ -64,9 +64,11 @@ namespace component_types {
 
 using Api = TCComponentTypesApiV1;
 using ApiV2 = TCComponentTypesApiV2;
+using ApiV3 = TCComponentTypesApiV3;
 using Pin = TCComponentPinV2;
 using Definition = TCComponentTypeDefinitionV2;
 using DefinitionV3 = TCComponentTypeDefinitionV3;
+using IndependentDefinition = TCIndependentKindDefinitionV1;
 
 inline bool table(const TCHost* host, Api* out) {
     if (!host || !out || !host->query_service) return false;
@@ -98,6 +100,22 @@ inline bool tableV2(const TCHost* host, ApiV2* out) {
     return true;
 }
 
+inline bool tableV3(const TCHost* host, ApiV3* out) {
+    if (!host || !out || !host->query_service) return false;
+    ApiV3 queried{};
+    if (host->query_service(host->context, TC_SERVICE_COMPONENT_TYPES,
+                            TC_COMPONENT_TYPES_API_VERSION_3, &queried,
+                            sizeof(queried)) != TC_SERVICE_OK)
+        return false;
+    if (queried.size < sizeof(queried) ||
+        queried.version != TC_COMPONENT_TYPES_API_VERSION_3 || !queried.context ||
+        !queried.register_definition || !queried.register_definition_v3 ||
+        !queried.register_independent)
+        return false;
+    *out = queried;
+    return true;
+}
+
 /* Registers one definition.  Call during tc_mod_load, like the V1 entry. */
 inline int registerDefinition(const Api& api, const Definition* definition) {
     if (!api.register_definition) return TC_COMPONENT_TYPES_ERR_UNAVAILABLE;
@@ -107,6 +125,12 @@ inline int registerDefinition(const Api& api, const Definition* definition) {
 inline int registerDefinitionV3(const ApiV2& api, const DefinitionV3* definition) {
     if (!api.register_definition_v3) return TC_COMPONENT_TYPES_ERR_UNAVAILABLE;
     return api.register_definition_v3(api.context, definition);
+}
+
+inline int registerIndependent(const ApiV3& api, const IndependentDefinition* definition,
+                               uint32_t* gameKind) {
+    if (!api.register_independent) return TC_COMPONENT_TYPES_ERR_UNAVAILABLE;
+    return api.register_independent(api.context, definition, gameKind);
 }
 
 inline const char* errorText(int status) {
@@ -119,6 +143,7 @@ inline const char* errorText(int status) {
         case TC_COMPONENT_TYPES_ERR_GAME: return "the game refused the definition";
         case TC_COMPONENT_TYPES_ERR_BUDGET: return "the pin widths exceed the host's budget";
         case TC_COMPONENT_TYPES_ERR_STATE: return "the component model cannot change while a board is up";
+        case TC_COMPONENT_TYPES_ERR_CAPACITY: return "no verified independent kinds remain";
         default: return "unknown status";
     }
 }

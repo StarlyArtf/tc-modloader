@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "compilerSha256": "95a1de0c1cda0844946435a846e64b45a18af5575221c3dab169074b91e60aec",
+  "results": [
+    {
+      "source": "tests/simplex-state-array-probe.si",
+      "cases": [
+        "fixed-index",
+        "dynamic-index",
+        "loop-write",
+        "runtime-allocation",
+        "reset-reinitialize"
+      ],
+      "classification": "PASS"
+    },
+    {
+      "source": "tests/simplex-state-array-multiwidth-probe.si",
+      "cases": [
+        "u1-128",
+        "u8-128",
+        "u16-64",
+        "u32-32",
+        "u64-16"
+      ],
+      "classification": "PASS"
+    },
+    {
+      "source": "tests/simplex-state-array-reference-probe.si",
+      "cases": [
+        "reference-write"
+      ],
+      "classification": "PASS"
+    },
+    {
+      "source": "tests/simplex-state-array-alias-probe.si",
+      "cases": [
+        "reference-alias"
+      ],
+      "classification": "PASS"
+    },
+    {
+      "source": "tests/simplex-state-array-local-alias-direct-probe.si",
+      "cases": [
+        "local-alias-direct"
+      ],
+      "classification": "SEMANTIC_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-local-alias-value-probe.si",
+      "cases": [
+        "local-alias-value-param"
+      ],
+      "classification": "COMPILE_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-local-alias-probe.si",
+      "cases": [
+        "local-alias-reference-param"
+      ],
+      "classification": "SEMANTIC_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-local-alias-reallocate-probe.si",
+      "cases": [
+        "local-alias-reallocate"
+      ],
+      "classification": "SEMANTIC_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-local-alias-multiple-probe.si",
+      "cases": [
+        "local-alias-multiple"
+      ],
+      "classification": "SEMANTIC_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-local-alias-cross-helper-probe.si",
+      "cases": [
+        "local-alias-cross-helper"
+      ],
+      "classification": "SEMANTIC_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-reallocate-global-probe.si",
+      "cases": [
+        "global-reallocate-isolation"
+      ],
+      "classification": "SEMANTIC_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-dual-instance-probe.si",
+      "cases": [
+        "dual-isolation"
+      ],
+      "classification": "PASS"
+    },
+    {
+      "source": "tests/simplex-state-array-large-probe.si",
+      "cases": [
+        "u1-1024",
+        "u8-512"
+      ],
+      "classification": "PASS"
+    },
+    {
+      "source": "tests/simplex-state-array-nested-struct-probe.si",
+      "cases": [
+        "nested-struct"
+      ],
+      "classification": "COMPILE_FAIL"
+    },
+    {
+      "source": "tests/simplex-state-array-nested-probe.si",
+      "cases": [
+        "nested-array"
+      ],
+      "classification": "COMPILE_FAIL"
+    }
+  ]
+}

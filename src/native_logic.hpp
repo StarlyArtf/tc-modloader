@@ -4,6 +4,7 @@
 #include "component_container.hpp"
 #include "component_registry.hpp"
 #include "keyboard_fix.hpp"
+#include "independent_kind_codegen.hpp"
 #include "simulation_jit.hpp"
 #include "rv32_intrinsic.hpp"
 #include "scope_capture.hpp"
@@ -2328,6 +2329,7 @@ inline void circuit(void* a,void* b,uint8_t c,void* d,void* e,void* f) {
     }
     auto* previous=emission;emission=&context;
     originalCircuit(a,b,c,d,e,f);
+    independent_codegen::emitSteps(b,c,f);
     emission=previous;
     /* The generator has produced this compile's code, so every instance that was
        part of it hears TC_LOGIC_COMPILE - after its create/clone/load, so a
@@ -3065,6 +3067,9 @@ inline void compile(void* a,void* b,void* c) {
        emitted; only the compiled text carries the fix. */
     const std::string emitted=text;
     const int keyboardFixed=tc::keyboard_fix::apply(text);
+    const bool independent=independent_codegen::injectDeclarations(text);
+    tc::scope_capture::store().setPreferFirst(text.find(independent_codegen::commitMarker)!=std::string::npos);
+    if(independent) independent_codegen::rewritePublishedLevelOutputs(text);
     const bool bridge=text.find("game_engine.'tc_")!=std::string::npos;
     if(dumpSourceEnabled()) {
         // Development dumps, off unless TC_MODLOADER_DUMP_SOURCE=1: one numbered
@@ -3086,7 +3091,7 @@ inline void compile(void* a,void* b,void* c) {
             std::ofstream fixed("native-logic-source-keyboard-"+std::to_string(number)+".txt");
             fixed<<text;
         }
-        if(text.find("game_engine.'tc_")!=std::string::npos ||
+        if(independent || text.find("game_engine.'tc_")!=std::string::npos ||
            text.find("// runtime constant ")!=std::string::npos) {
             std::ofstream debug("native-logic-source.txt");debug<<text;
         }
@@ -3095,10 +3100,12 @@ inline void compile(void* a,void* b,void* c) {
        `cycle += 1`, which is the point where that cycle's state is complete.
        A program with no such step is left exactly as it was. */
     const int ticks=tc::scope_capture::store().inject(text);
-    if(!bridge&&ticks==0&&keyboardFixed==0){originalCompile(a,b,c);return;}
-    prepareCompiler();
-    if(text.rfind("extern windows_x64 game_engine",0)!=0)
-        text="extern windows_x64 game_engine\n"+text;
+    if(!independent&&!bridge&&ticks==0&&keyboardFixed==0){originalCompile(a,b,c);return;}
+    if(bridge||ticks>0){
+        prepareCompiler();
+        if(text.find("extern windows_x64 game_engine\n")==std::string::npos)
+            text="extern windows_x64 game_engine\n"+text;
+    }
     if(bridge){
         const std::string marker="def reset_sim() None {";
         auto pos=text.find(marker);

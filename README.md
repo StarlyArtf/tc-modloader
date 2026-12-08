@@ -11,6 +11,7 @@
 | 元件属性编辑器 | `sdk/tc_component_editor.h`：类型声明一张字段表，宿主在游戏自己的元件抽屉里画行、收输入、提交；V4 加色块条/混合取色、一行式校验标记与"确认/取消"式暂存表 | [docs/sdk/services.md](docs/sdk/services.md#tccomponenteditor声明式属性行) |
 | 自定义绘图 | `sdk/tc_ui_draw.h`：交互画布、线／圆／多边形／曲线／文本、局部坐标与嵌套裁剪 | [docs/sdk/ui.md](docs/sdk/ui.md) |
 | 图片纹理 | `sdk/tc_ui_texture.h`：图片／RGBA 上传、UV 裁切与翻转、图片按钮、按 Mod 管理与延迟释放 | [docs/sdk/ui.md](docs/sdk/ui.md) |
+| 独立 Mod 元件 | 新元件优先采用的路线。加载器可分配 `125–255`，当前支持复用原版一位 AND | [元件开发路线](docs/sdk/README.md#元件开发路线) |
 | 电路封装元件 | 导入 `circuit.data` 生成自定义元件，菜单放置、保存重载 | [docs/sdk/game-model.md](docs/sdk/game-model.md) |
 | 声明式 C++ 元件 | 只声明引脚和回调，自动生成定义，无需手写电路文件 | [docs/sdk/native-components.md](docs/sdk/native-components.md) |
 | 声明延迟 | 元件声明的关键路径进入编译期时序统计 | [docs/sdk/game-model.md](docs/sdk/game-model.md#设计代价与声明延迟) |

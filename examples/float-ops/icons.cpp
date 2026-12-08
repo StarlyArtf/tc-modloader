@@ -298,8 +298,14 @@ bool renderIcon(Gdiplus::FontFamily& family, uint64_t customId, const std::strin
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::fprintf(stderr, "usage: icons <output directory>\n");
+        std::fprintf(stderr, "usage: icons <output directory> | --list\n");
         return 2;
+    }
+    const auto& catalogue = floatops::internals::catalogueStore().types;
+    if (std::strcmp(argv[1], "--list") == 0) {
+        for (const floatops::internals::CatalogueType& type : catalogue)
+            std::printf("%llu\n", static_cast<unsigned long long>(type.info.id));
+        return 0;
     }
     Gdiplus::GdiplusStartupInput input;
     ULONG_PTR token = 0;
@@ -325,8 +331,6 @@ int main(int argc, char** argv) {
         };
         /* Every type the Mod registers, from the one table: the three that
            shipped first are rows of it now, and the widths tripled them. */
-        const std::vector<floatops::internals::CatalogueType>& catalogue =
-            floatops::internals::catalogueStore().types;
         for (const floatops::internals::CatalogueType& type : catalogue)
             emit(type.info.id);
     }

@@ -1,0 +1,16 @@
+var cells = array(<U8>, 8)
+
+def write_value(cells: Arr[U8], index: Int, value: U8) None {
+    cells[index] = value
+}
+
+def write_through_local($target: Arr[U8], index: Int, value: U8) None {
+    var local_alias = target
+    write_value(local_alias, index, value)
+}
+
+write_through_local($cells, 5, U8 0x8E)
+if cells[5] != U8 0x8E {
+    exit(47)
+}
+exit(0)

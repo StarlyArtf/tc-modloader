@@ -1,0 +1,36 @@
+var u1cells = array(<U1>, 128)
+var u8cells = array(<U8>, 128)
+var u16cells = array(<U16>, 64)
+var u32cells = array(<U32>, 32)
+var u64cells = array(<U64>, 16)
+
+def reset_all() None {
+    u1cells = array(<U1>, 128)
+    u8cells = array(<U8>, 128)
+    u16cells = array(<U16>, 64)
+    u32cells = array(<U32>, 32)
+    u64cells = array(<U64>, 16)
+}
+
+reset_all()
+u1cells[127] = U1 1
+u8cells[127] = U8 0xA5
+u16cells[63] = U16 0xABCD
+u32cells[31] = U32 0x89ABCDEF
+u64cells[15] = U64 0x0123456789ABCDEF
+if u1cells[127] != U1 1 {
+    exit(20)
+}
+if u8cells[127] != U8 0xA5 {
+    exit(21)
+}
+if u16cells[63] != U16 0xABCD {
+    exit(22)
+}
+if u32cells[31] != U32 0x89ABCDEF {
+    exit(23)
+}
+if u64cells[15] != U64 0x0123456789ABCDEF {
+    exit(24)
+}
+exit(0)

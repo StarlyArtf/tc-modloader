@@ -1,0 +1,15 @@
+var count = U8 0
+
+def step(a: U1, b: U1) None {
+    count = count + (U8 1)
+}
+
+var iterations = 0
+while iterations < 3 {
+    step(U1 0, U1 0)
+    iterations += 1
+}
+if count != U8 3 {
+    exit(10 + Int count)
+}
+exit(0)

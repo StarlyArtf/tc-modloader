@@ -25,10 +25,12 @@ param(
   [string]$Sandbox = (Join-Path (Split-Path $PSScriptRoot) 'build\scope-sandbox'),
   [int]$Seconds = 90,
   [switch]$KeepRunning,
-  [string]$Loader = ''
+  [string]$Loader = '',
+  [string]$GameSource = (Split-Path (Split-Path $PSScriptRoot))
 )
 $ErrorActionPreference = 'Stop'
 $taskRepo = Split-Path $PSScriptRoot
+$Sandbox = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Sandbox)
 $taskRoot = Join-Path $Sandbox 'game'
 $taskHome = Join-Path $Sandbox 'home'
 $taskLog = Join-Path $taskRoot 'tc-modloader-data\loader.log'
@@ -36,7 +38,7 @@ $taskLog = Join-Path $taskRoot 'tc-modloader-data\loader.log'
 # Always refresh the sandbox: make-ui-sandbox.ps1 copies dist\tc-loader.dll over
 # game_engine.dll, and a sandbox that keeps an older loader silently tests the
 # previous build.
-& (Join-Path $PSScriptRoot 'make-ui-sandbox.ps1') -Sandbox $Sandbox `
+& (Join-Path $PSScriptRoot 'make-ui-sandbox.ps1') -Sandbox $Sandbox -Game $GameSource `
   -Mods example.byte-adder,dev.scope-capture-driver
 if ($Loader) { Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Loader).Path -Destination (Join-Path $taskRoot 'game_engine.dll') -Force }
 "Loader under test: $((Get-FileHash (Join-Path $taskRoot 'game_engine.dll') -Algorithm SHA256).Hash)"
@@ -90,7 +92,7 @@ try {
     Start-Sleep -Milliseconds 500
     $taskText = if (Test-Path -LiteralPath $taskLog) { Get-Content -LiteralPath $taskLog -Raw } else { '' }
     if ($taskText -match 'DRIVER: capture (done|finished|gave up|could not)' -or
-        $taskText -match 'Native failed|Plugin callback threw' -or
+        $taskText -match 'Native failed|Plugin callback threw|Save isolation unavailable' -or
         $taskProcess.HasExited) { break }
   } while ((Get-Date) -lt $taskDeadline)
 } finally {
@@ -105,7 +107,9 @@ try {
 if (!(Test-Path -LiteralPath $taskLog)) { throw "Loader log missing: $taskLog" }
 $taskLines = Get-Content -LiteralPath $taskLog
 $taskText = $taskLines -join "`n"
-$taskFatal = $taskLines | Where-Object { $_ -match 'Native failed|Plugin callback threw|ui 页面异常|回调异常' }
+$taskFatal = $taskLines | Where-Object {
+  $_ -match 'Native failed|Plugin callback threw|Save isolation unavailable|ui 页面异常|回调异常'
+}
 if ($taskFatal) { $taskFatal | Select-Object -First 8; throw 'The capture driver reported an error' }
 
 foreach ($taskExpected in @(

@@ -1,9 +1,11 @@
 #pragma once
 #include "core.hpp"
+#include "declarative_components.hpp"
 #include "compat.hpp"
 #include "../sdk/tc_mod_api.h"
 #include "../sdk/tc_hook.h"
 #include "MinHook.h"
+#include <atomic>
 #include <memory>
 #include <functional>
 #include "component_timing.hpp"
@@ -17,6 +19,10 @@
 #include "expression.hpp"
 #include "board_objects.hpp"
 #include "builtin_catalogue.hpp"
+#include "independent_kind_v16.hpp"
+#include "independent_kind_menu.hpp"
+#include "independent_kind_selection.hpp"
+#include "internal_type_identity.hpp"
 #include "component_netlist.hpp"
 #include "save_deps.hpp"
 #include "board_pins.hpp"
@@ -79,6 +85,13 @@ struct Loaded {NativeRuntime* owner;std::string id,folder,status;fs::path packag
      callbacks.  The GL objects live in the texture manager (owner = this), this
      table only keeps the names, the handles and the revisions. */
   component_images::Table images;
+  std::map<uint8_t,TCUiTexture> declarativeSprites;
+  struct DeclarativePicture {
+   uint64_t id=0;
+   std::vector<char> path;
+  };
+  std::map<uint8_t,DeclarativePicture> declarativePictures;
+  std::vector<uint8_t> declarativeSlots;
   std::map<std::string,ComponentFont> fonts;
   TCComponentRenderDeviceCallbackV1 deviceCallback=nullptr;void* deviceUser=nullptr;
   uint64_t deviceGeneration=0;
@@ -130,6 +143,8 @@ using BoardSetLen=uint64_t(*)(const void*);
  PrototypeGet prototypeGet=nullptr;
  CustomPrototypeGet customPrototypeGet=nullptr;
  CustomPrototypeSet customPrototypeSet=nullptr;
+ using CustomPrototypeContains=uint8_t(*)(uint64_t);
+ CustomPrototypeContains customPrototypeContains=nullptr;
  /* Runtime component edits change the game's global prototype list while the
     editor is on the main menu.  A board presenter keeps its own menu copy, so
     the first component-column draw after a mutation must rebuild that exact
@@ -207,7 +222,7 @@ using BoardSetLen=uint64_t(*)(const void*);
   void* updateStateClipboardTarget=nullptr;
  std::set<uint64_t> defaultDrawingSuppressedInstances;
  struct PlacementPreview {Loaded* owner=nullptr;const void* clipboard=nullptr;
-  uint64_t customId=0;int16_t x=0,y=0;uint8_t rotation=0;bool active=false;};
+  uint64_t customId=0;uint8_t kind=0;int16_t x=0,y=0;uint8_t rotation=0;bool active=false;};
  PlacementPreview placementPreview;
  /* One "taken over" and one "ended" line per placement, each capped: a long
     session must not grow the log without bound, and the first few are what a bug
@@ -221,6 +236,9 @@ std::set<uint8_t> builtinKinds;
     the board reads use.  Lookups are by kind byte and by the stable spelling
     (src/builtin_catalogue.hpp owns the spelling rules). */
  std::vector<builtin_catalogue::Entry> builtinTypes;
+ independent_kinds::Registry independentKinds;
+ independent_kinds::SelectionCache independentSelection;
+ independent_kinds::NativeMenu independentMenu;
  std::map<uint32_t,size_t> builtinTypeByKind;
  std::map<std::string,size_t> builtinTypeById;
  /* Open `tc.component.compose` V2 build sessions, keyed by the id the service
@@ -443,6 +461,8 @@ static int hook_api(void* c,void* target,void* detour,void** original){auto& p=*
   prototypeGet=reinterpret_cast<PrototypeGet>(address("get_prototype__modelZboardZcustom95prototype95list_u502"));
   customPrototypeGet=reinterpret_cast<CustomPrototypeGet>(address("get_custom_prototype__modelZboardZcustom95prototype95list_u451"));
   customPrototypeSet=reinterpret_cast<CustomPrototypeSet>(address("custom_prototypes_set__modelZboardZcustom95prototype95list_u192"));
+  customPrototypeContains=reinterpret_cast<CustomPrototypeContains>(
+      address("in_custom_prototypes__modelZboardZcustom95prototype95list_u9"));
   prototypeDestroy=reinterpret_cast<PrototypeDestroy>(address("eqdestroy___modelZboardZprototype95list_u3259"));
   sequenceDestroy=reinterpret_cast<SequenceDestroy>(address("eqdestroy___modelZsave95mongerZcommon_u4418"));
   sequenceNew=reinterpret_cast<SequenceNew>(address("newSeq__modelZboardZboard_u5624"));
@@ -660,6 +680,35 @@ static int hook_api(void* c,void* target,void* detour,void** original){auto& p=*
    } catch(const std::exception& e) {log_api(c,e.what());return TC_COMPONENT_TYPES_ERR_GAME;}
     catch(...) {return TC_COMPONENT_TYPES_ERR_GAME;}
   }
+  static int component_types_register_independent_api(void* c,
+      const TCIndependentKindDefinitionV1* definition, uint32_t* gameKind){
+   if(!c||!definition||!gameKind||definition->size<sizeof(*definition)||
+      definition->version!=TC_INDEPENDENT_KIND_DEFINITION_VERSION_1||
+      !definition->name||!definition->builtin_type_id||definition->reserved0)
+    return TC_COMPONENT_TYPES_ERR_ARGUMENT;
+   auto& p=*static_cast<Loaded*>(c);
+   if(!p.accepting)return TC_COMPONENT_TYPES_ERR_UNAVAILABLE;
+   try {
+    auto& runtime=*p.owner;
+    const int index=builtin_catalogue::indexOfTypeId(runtime.builtinTypes,definition->builtin_type_id);
+    if(index<0)return TC_COMPONENT_TYPES_ERR_UNSUPPORTED;
+    const auto& prototype=runtime.builtinTypes[static_cast<size_t>(index)];
+    constexpr uint8_t andKind=0x04;
+    if(prototype.kind!=andKind)return TC_COMPONENT_TYPES_ERR_UNSUPPORTED;
+    if(!runtime.ensureIndependentMenu())return TC_COMPONENT_TYPES_ERR_UNAVAILABLE;
+    uint8_t kind=0;
+    switch(runtime.independentKinds.stage(
+        {{p.id,definition->local_id},definition->name,definition->menu_order,prototype.kind},kind)){
+     case independent_kinds::Registration::Ok: *gameKind=kind;return TC_COMPONENT_TYPES_OK;
+     case independent_kinds::Registration::Invalid: return TC_COMPONENT_TYPES_ERR_ARGUMENT;
+     case independent_kinds::Registration::Duplicate: return TC_COMPONENT_TYPES_ERR_DUPLICATE;
+     case independent_kinds::Registration::Capacity: return TC_COMPONENT_TYPES_ERR_CAPACITY;
+     case independent_kinds::Registration::Unavailable: return TC_COMPONENT_TYPES_ERR_UNAVAILABLE;
+    }
+   } catch(const std::exception& e) {log_api(c,e.what());}
+    catch(...) {}
+   return TC_COMPONENT_TYPES_ERR_GAME;
+  }
  /* tc.component.runtime: add a type that does not exist yet while the game is
     running.  The load-time entry stays closed (a type must exist before the
     game compiles a board that uses it); this one is the deliberate exception,
@@ -867,7 +916,7 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
   return static_cast<NativeRuntime*>(context)->readBoardWireEnds(handle,out,outSize);
  }
  /* Which pin sits on each end of a wire.  The rule is the one the player sees:
-     a pin's grid position is the component's position plus the pin's relative
+     a pin's grid position is the component's position plus its rotated relative
      offset, and a wire end landing there is that connection.  Components far from
      both ends are skipped, so the walk stays local instead of cloning a prototype
      for every component on the board. */
@@ -893,6 +942,7 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
    const uint32_t kind=board_objects::readU8(component,0);
    if(!kind)continue;
    const int32_t cx=board_objects::readI16(component,2),cy=board_objects::readI16(component,4);
+   const uint8_t rotation=board_objects::readU8(component,6);
    const bool nearFirst=board_connect::withinWindow(ends.ends[0].x,ends.ends[0].y,cx,cy);
    const bool nearSecond=board_connect::withinWindow(ends.ends[1].x,ends.ends[1].y,cx,cy);
    if(!nearFirst&&!nearSecond)continue;
@@ -901,7 +951,8 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
    if(kind==board_objects::kCustomComponentKind){
     const uint64_t customId=board_objects::readU64(component,0x188);
     if(customPrototypeGet&&customId){customPrototypeGet(customId,&prototype);owned=true;}
-   }else if(prototypeGet&&builtinKinds.count(static_cast<uint8_t>(kind))){
+   }else if(prototypeGet&&(builtinKinds.count(static_cast<uint8_t>(kind))||
+                           independentKinds.find(static_cast<uint8_t>(kind)))){
     TCPrototypeKind key{};
     key.tag=static_cast<uint8_t>(kind);
     prototypeGet(&key,&prototype);owned=true;
@@ -918,7 +969,7 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
      for(int endIndex=0;endIndex<2;++endIndex){
       TCWireEndV1& end=ends.ends[endIndex];
       if(end.flags&TC_WIRE_END_HAS_COMPONENT)continue;
-      if(!board_connect::pinSitsOnPoint(end.x,end.y,cx,cy,info.x,info.y))continue;
+      if(!board_connect::pinSitsOnPoint(end.x,end.y,cx,cy,info.x,info.y,rotation))continue;
       end.direction=direction?TC_PIN_OUTPUT:TC_PIN_INPUT;
       end.pin_index=static_cast<uint32_t>(pinIndex);
       if(gameHandles.issueChild(TC_GAME_OBJECT_COMPONENT,component,childGeneration,&end.component)!=TC_HANDLE_OK){
@@ -1290,6 +1341,8 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
    const auto* record=static_cast<const unsigned char*>(raw);
    if(board_objects::readU8(record,0)==board_objects::kCustomComponentKind&&
       board_objects::readU64(record,0x188)==placementPreview.customId)return;
+   if(placementPreview.kind>=independent_kinds::kFirstKind&&
+      board_objects::readU8(record,0)==placementPreview.kind)return;
   }
   endPlacementPreview("the game's clipboard record is gone");
  }
@@ -1297,8 +1350,11 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
   if(!placementPreview.active)return;
   if(placementPreviewEndedCount<12){
    ++placementPreviewEndedCount;
-   logger(std::string("Component render: placement preview ended for custom=")+
-          std::to_string(placementPreview.customId)+" ("+reason+")");
+   logger(std::string("Component render: placement preview ended for ")+
+          (placementPreview.kind>=independent_kinds::kFirstKind
+               ? "kind="+std::to_string(placementPreview.kind)
+               : "custom="+std::to_string(placementPreview.customId))+
+          " ("+reason+")");
   }
   placementPreview=PlacementPreview{};
  }
@@ -1475,11 +1531,73 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
   }
   hook("save.schematic",reinterpret_cast<void*>(&NativeRuntime::detourSaveSchematic),
        &saveSchematicOriginal,"the TC_LOGIC_SAVE dispatch for a written schematic");
+  const auto writer=symbols->values.find("save_schematic__modelZboardZschematics_u12");
+  if(writer!=symbols->values.end()&&symbols->functions.count(writer->second)&&
+     MH_CreateHook(writer->second,reinterpret_cast<void*>(&NativeRuntime::detourCircuitWrite),
+                   reinterpret_cast<void**>(&circuitWriteOriginal))==MH_OK){
+   if(MH_EnableHook(writer->second)==MH_OK){
+    ownedHooks.insert(writer->second);
+    loaderOwned[writer->second]="independent Mod circuit serialization";
+   }else{
+    MH_RemoveHook(writer->second);
+    circuitWriteOriginal=nullptr;
+   }
+  }
+  const auto promote=symbols->values.find("nosmoveFile");
+  if(promote!=symbols->values.end()&&symbols->functions.count(promote->second)&&
+     MH_CreateHook(promote->second,reinterpret_cast<void*>(&NativeRuntime::detourCircuitMove),
+                   reinterpret_cast<void**>(&circuitMoveOriginal))==MH_OK){
+   if(MH_EnableHook(promote->second)==MH_OK){
+    ownedHooks.insert(promote->second);
+    loaderOwned[promote->second]="independent Mod circuit autosave promotion";
+   }else{
+    MH_RemoveHook(promote->second);
+    circuitMoveOriginal=nullptr;
+   }
+  }
   /* The event source's line is kept verbatim: it is armed here now, but tests and
      the documentation read it as the SAVE event's state. */
   if(saveHooked)logger("Event source save armed");
  logger(std::string("Component lifecycle: save dispatch ")+
         (saveHooked||saveSchematicOriginal?"armed":"unavailable"));
+ }
+ void armIndependentKindRead(){
+  const auto find=[&](const char* name)->void*{
+   const auto entry=symbols->values.find(name);
+   return entry==symbols->values.end()||!symbols->functions.count(entry->second)
+       ?nullptr:entry->second;
+  };
+  const auto fileGet=find("file_get_bytes__modelZsave95mongerZsave95monger_u39");
+  const auto parseState=find("parse_state__modelZsave95mongerZsave95monger_u74");
+  circuitLoadError=reinterpret_cast<CircuitLoadError>(find("raiseEIO__stdZsyncio_u93"));
+  circuitNewString=reinterpret_cast<TCRawNewStringFn>(find("rawNewString"));
+  circuitFreeString=reinterpret_cast<void(*)(void*)>(find("deallocShared"));
+  circuitEmutls=reinterpret_cast<void*(*)(void*)>(find("__emutls_get_address"));
+  const auto errorMode=symbols->values.find("__emutls_v.nimInErrorMode__system_u4319");
+  circuitErrorMode=errorMode==symbols->values.end()?nullptr:errorMode->second;
+  if(!fileGet||!parseState||!circuitLoadError||!circuitNewString||!circuitFreeString||
+     !circuitEmutls||!circuitErrorMode||
+     MH_CreateHook(fileGet,reinterpret_cast<void*>(&NativeRuntime::detourCircuitRead),
+                   reinterpret_cast<void**>(&circuitReadOriginal))!=MH_OK){
+   logger("Mod extension load: circuit reader unavailable");
+   return;
+  }
+  const bool parserCreated=MH_CreateHook(parseState,
+      reinterpret_cast<void*>(&NativeRuntime::detourCircuitParse),
+      reinterpret_cast<void**>(&circuitParseOriginal))==MH_OK;
+  if(!parserCreated||MH_EnableHook(parseState)!=MH_OK||MH_EnableHook(fileGet)!=MH_OK){
+   if(parserCreated)MH_RemoveHook(parseState);
+   MH_RemoveHook(fileGet);
+   circuitReadOriginal=nullptr;
+   circuitParseOriginal=nullptr;
+   logger("Mod extension load: circuit reader unavailable");
+   return;
+  }
+  ownedHooks.insert(fileGet);
+  ownedHooks.insert(parseState);
+  loaderOwned[fileGet]="independent Mod circuit validation";
+  loaderOwned[parseState]="independent Mod circuit deserialization";
+  logger("Mod extension load: circuit reader armed");
  }
  /* The capture window is the level load itself; the report waits for the frame
     after it, when the Board is complete and the missing components are known to
@@ -1920,7 +2038,8 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
   if(pins.kind==board_objects::kCustomComponentKind){
    pins.custom_prototype_id=board_objects::readU64(bytes,0x188);
    if(customPrototypeGet&&pins.custom_prototype_id){customPrototypeGet(pins.custom_prototype_id,&prototype);owned=true;}
-  }else if(prototypeGet&&builtinKinds.count(static_cast<uint8_t>(pins.kind))){
+  }else if(prototypeGet&&(builtinKinds.count(static_cast<uint8_t>(pins.kind))||
+                          independentKinds.find(static_cast<uint8_t>(pins.kind)))){
    /* A kind outside the enumerated set is never passed: the game raises on
       unknown keys.  The zero-filled placeholder lands here too. */
    TCPrototypeKind key{};
@@ -2002,6 +2121,11 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
   call.size=sizeof(TCHookCall);call.hook_id=chain->id;call.cycle=self->cycleNow();call.args=&args;call.run_chain=&NativeRuntime::chainRun;
   size_t cursor=0;bool originalRan=false;ChainCursor state{chain,&cursor,&originalRan};
   call.loader_state=&state;
+  struct LoadScope{
+   bool previous=loadingLevel;
+   LoadScope(){loadingLevel=true;}
+   ~LoadScope(){loadingLevel=previous;}
+  } scope;
   chainRun(&call);
  }
  /* The engine's cursor placement: shared by every panel of the game, so the
@@ -2093,6 +2217,29 @@ static int component_runtime_unregister_api(void* c,uint64_t customId){
  void* afterPlaceSlot=nullptr;
 void* saveOriginal=nullptr;
 void* saveSchematicOriginal=nullptr;
+ using CircuitRead=TCNimString*(*)(TCNimString*,const TCNimString*,const TCNimString*);
+ using CircuitWrite=void(*)(const TCNimString*,void*,void*,uint64_t,uint64_t,uint64_t,
+                            uint32_t,void*,void*);
+ using CircuitMove=void(*)(const TCNimString*,const TCNimString*);
+ using CircuitParse=void(*)(const TCNimString*,uint32_t,uint32_t,void*);
+ using CircuitLoadError=void(*)(const TCNimString*);
+ struct PreparedCircuitRead{
+  const void* payload;
+  uint64_t length;
+  std::string digest;
+  independent_kinds::PreparedV16Load prepared;
+ };
+ inline static thread_local std::optional<PreparedCircuitRead> circuitInput;
+ inline static thread_local bool loadingLevel=false;
+ CircuitRead circuitReadOriginal=nullptr;
+ CircuitWrite circuitWriteOriginal=nullptr;
+ CircuitMove circuitMoveOriginal=nullptr;
+ CircuitParse circuitParseOriginal=nullptr;
+ CircuitLoadError circuitLoadError=nullptr;
+ TCRawNewStringFn circuitNewString=nullptr;
+ void(*circuitFreeString)(void*)=nullptr;
+ void*(*circuitEmutls)(void*)=nullptr;
+ void* circuitErrorMode=nullptr;
  void* sceneOriginal=nullptr;
  bool wantsEvents(uint32_t kind) const {for(auto& listener:listeners)if(listener.kinds&kind)return true;return false;}
  void dispatchEvent(uint32_t kind,uint32_t flags,void* subject,const char* name){
@@ -2350,13 +2497,203 @@ static void detourSave(){
  }
  /* The schematic writer is a second, narrower save entry: the loader's own probes
     and the game's "save this schematic" path both go through it. */
- static void detourSaveSchematic(const void* path,void* model,void* modelField,void* board,
-                                 uint64_t setting){
+ using SaveSchematicFn=void(*)(const TCNimString*,void*,void*,void*,uint64_t);
+ template<typename Writer>
+ bool writeSchematic(const TCNimString* path,const Writer& writer){
+  if(!independentKinds.available()||independentKinds.snapshot().empty()){
+   writer(path);
+   return true;
+  }
+  fs::path staging;
+  try {
+   if(!path||!path->length||!path->data)throw std::runtime_error("Missing schematic path");
+   const auto target=circuitFilePath(path);
+   if(target.filename()!=L"circuit.data"){
+    writer(path);
+    return true;
+   }
+   // The game serializes into a sibling before the Loader commits the pair.
+   static std::atomic<uint64_t> nextStage{0};
+   staging=target;
+   staging+=L".tcmod-game-stage-"+std::to_wstring(GetCurrentProcessId())+
+            L"-"+std::to_wstring(nextStage.fetch_add(1,std::memory_order_relaxed));
+   const auto stagePath=staging.u8string();
+   std::vector<char> payload(8+stagePath.size()+1,0);
+   const uint64_t capacity=static_cast<uint64_t>(stagePath.size())|(uint64_t(1)<<62);
+   std::memcpy(payload.data(),&capacity,sizeof(capacity));
+   std::memcpy(payload.data()+8,stagePath.data(),stagePath.size());
+   const TCNimString gamePath{uint64_t(stagePath.size()),payload.data()};
+   writer(&gamePath);
+   independent_kinds::writeV16Circuit(target,read(staging),independentKinds);
+   std::error_code ignored;
+   fs::remove(staging,ignored);
+   return true;
+  }catch(const std::exception& error){
+   std::error_code ignored;
+   if(!staging.empty())fs::remove(staging,ignored);
+   logger(std::string("Mod extension save failed: ")+error.what());
+   return false;
+  }
+ }
+ static void detourSaveSchematic(const TCNimString* path,void* model,void* modelField,
+                                 void* board,uint64_t setting){
   tc::logic::notifySave();
   auto* self=activeInstance;
   if(self&&self->saveSchematicOriginal)
-   reinterpret_cast<void(*)(const void*,void*,void*,void*,uint64_t)>(self->saveSchematicOriginal)(
-       path,model,modelField,board,setting);
+   reinterpret_cast<SaveSchematicFn>(self->saveSchematicOriginal)(path,model,modelField,board,setting);
+ }
+ static void detourCircuitWrite(const TCNimString* path,void* a,void* b,uint64_t c,
+                                uint64_t d,uint64_t e,uint32_t f,void* g,void* h){
+  auto& runtime=*activeInstance;
+  // The level autosave and save_this_schematic both reach this writer.
+  runtime.writeSchematic(path,[&](const TCNimString* destination){
+   runtime.circuitWriteOriginal(destination,a,b,c,d,e,f,g,h);
+  });
+ }
+ static fs::path circuitFilePath(const TCNimString* value){
+  if(!value||!value->data||!value->length)return {};
+  const auto* utf8=static_cast<const char*>(value->data)+8;
+  return independent_kinds::save_detail::absolutePath(fs::u8path(utf8,utf8+value->length));
+ }
+ static void detourCircuitMove(const TCNimString* source,const TCNimString* destination){
+  auto& runtime=*activeInstance;
+  const auto caller=reinterpret_cast<uintptr_t>(__builtin_return_address(0))-
+                    reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+  if(caller==0x16f261&&runtime.independentKinds.available()&&
+     !runtime.independentKinds.snapshot().empty()){
+   try{
+    const auto staging=circuitFilePath(source);
+    const auto target=circuitFilePath(destination);
+    if(staging.filename()==L"_circuit.data"&&target.filename()==L"circuit.data"&&
+       staging.parent_path()==target.parent_path()){
+     // Autosave has already serialized the board to _circuit.data. Replace its
+     // final rename with a commit of the circuit and its matching bindings.
+     independent_kinds::writeV16Circuit(target,read(staging),runtime.independentKinds);
+     std::error_code error;
+     fs::remove(staging,error);
+     if(error)runtime.logger("Mod extension save: could not remove temporary schematic: "+error.message());
+     return;
+    }
+   }catch(const std::exception& error){
+    const std::string message=std::string("Mod extension save failed: ")+error.what();
+    runtime.logger(message);
+    runtime.raiseCircuitIoError(message);
+    return;
+   }
+  }
+  runtime.circuitMoveOriginal(source,destination);
+ }
+ void raiseCircuitIoError(const std::string& message){
+  TCNimString nimMessage{};
+  circuitNewString(&nimMessage,static_cast<int64_t>(message.size()));
+  if(!nimMessage.data)return;
+  nimMessage.length=message.size();
+  std::memcpy(static_cast<char*>(nimMessage.data)+8,message.c_str(),message.size()+1);
+  circuitLoadError(&nimMessage);
+  circuitFreeString(nimMessage.data);
+ }
+ void reportCircuitReadError(const std::string& error){
+  const std::string message="Mod extension load rejected: "+error;
+  if(loadingLevel){
+   gameHandles.leaveBoard();
+   observedBoard={};
+   captureWindow=false;
+   capturePending=false;
+  }
+  logger(message);
+  raiseCircuitIoError(message);
+ }
+ static TCNimString* detourCircuitRead(TCNimString* out,const TCNimString* primary,
+                                      const TCNimString* fallback){
+  auto& runtime=*activeInstance;
+  bool readStarted=false;
+  try{
+   const auto first=circuitFilePath(primary);
+   const auto second=circuitFilePath(fallback);
+   if(first.filename()!=L"circuit.data"&&second.filename()!=L"circuit.data")
+    return runtime.circuitReadOriginal(out,primary,fallback);
+   const auto recover=[](const fs::path& path){
+    if(path.filename()!=L"circuit.data")return;
+    if(fs::exists(independent_kinds::save_detail::Paths(path).transaction))
+     independent_kinds::recoverCircuitPair(path);
+   };
+   recover(first);
+   const bool hasPrimary=!first.empty()&&fs::exists(first);
+   if(!hasPrimary)recover(second);
+   const auto& selected=hasPrimary?first:second;
+   if(selected.filename()!=L"circuit.data"||!fs::exists(selected))
+    return runtime.circuitReadOriginal(out,primary,fallback);
+   readStarted=true;
+   // Read precisely the file whose bindings will be checked, even if another
+   // process removes it after the normal primary/fallback choice.
+   const TCNimString noFallback{};
+   auto* result=runtime.circuitReadOriginal(out,hasPrimary?primary:fallback,&noFallback);
+   if(!out->data||!out->length){
+    if(!fs::exists(selected))throw std::runtime_error("Circuit changed during load");
+    return result;
+   }
+   const auto* bytes=static_cast<const char*>(out->data)+8;
+   if(bytes[0]!=16){
+    if(fs::exists(independent_kinds::save_detail::Paths(selected).bindings))
+     throw std::runtime_error("Mod extension binding requires a v16 circuit");
+    return result;
+   }
+   const std::string saved(bytes,static_cast<size_t>(out->length));
+   const auto bindings=independent_kinds::readKindBindings(selected,saved);
+   const std::vector<independent_kinds::KindBinding> empty;
+   auto prepared=independent_kinds::prepareV16Load(saved,bindings?*bindings:empty,
+                                                  runtime.independentKinds);
+   circuitInput=PreparedCircuitRead{out->data,out->length,hash(saved),std::move(prepared)};
+   return result;
+  }catch(const std::exception& error){
+   if(!readStarted)*out={};
+   circuitInput.reset();
+   runtime.reportCircuitReadError(error.what());
+   return out;
+  }
+ }
+ static void detourCircuitParse(const TCNimString* input,uint32_t mode,uint32_t flags,void* out){
+  auto& runtime=*activeInstance;
+  const auto* bytes=input&&input->data?static_cast<const char*>(input->data)+8:nullptr;
+  if(!bytes||!input->length||bytes[0]!=16){
+   runtime.circuitParseOriginal(input,mode,flags,out);
+   return;
+  }
+  // parse_state's caller always initializes the result slot before it runs.
+  try{
+   const std::string saved(bytes,static_cast<size_t>(input->length));
+   if(!circuitInput||input->data!=circuitInput->payload||input->length!=circuitInput->length||
+      hash(saved)!=circuitInput->digest){
+    independent_kinds::prepareV16Load(saved,{},runtime.independentKinds);
+    runtime.circuitParseOriginal(input,mode,flags,out);
+    return;
+   }
+   const auto& prepared=circuitInput->prepared;
+   // Native mode 1 reads the header without materializing the component array.
+   if(mode==1||prepared.rewrites.empty()){
+    runtime.circuitParseOriginal(input,mode,flags,out);
+    return;
+   }
+   const auto& projected=prepared.nativeInput;
+   std::vector<unsigned char> payload(8+projected.size());
+   const uint64_t capacity=uint64_t(projected.size())|(UINT64_C(1)<<62);
+   std::memcpy(payload.data(),&capacity,8);
+   std::memcpy(payload.data()+8,projected.data(),projected.size());
+   const TCNimString source{uint64_t(projected.size()),payload.data()};
+   runtime.circuitParseOriginal(&source,mode,flags,out);
+   const auto* error=static_cast<const uint8_t*>(runtime.circuitEmutls(runtime.circuitErrorMode));
+   if(error&&*error)return;
+   TCNimString records{};
+   std::memcpy(&records,static_cast<const unsigned char*>(out)+8,sizeof(records));
+   constexpr size_t recordStride=0x238;
+   if(records.length!=prepared.componentCount||
+      !writableData(records.data,8+recordStride*prepared.componentCount))
+    throw std::runtime_error("Game v16 parser returned an unexpected component array");
+   auto* components=static_cast<unsigned char*>(records.data)+8;
+   independent_kinds::restoreV16Kinds(prepared,components,static_cast<size_t>(records.length),recordStride);
+  }catch(const std::exception& error){
+   runtime.reportCircuitReadError(error.what());
+  }
  }
  /* Registers a link owned by the loader itself (no plugin behind it), so a
     rejected plugin can never remove it. */
@@ -2575,7 +2912,9 @@ void armEventSources(){
    /* A placement names either a built-in kind or a custom prototype, and both
       coordinates have to fit the record's 16-bit fields. */
    if(command.custom_prototype_id){if(command.kind!=board_edits::kCustomKind)return TC_COMMAND_ERR_ARGUMENT;}
-   else if(!command.kind)return TC_COMMAND_ERR_ARGUMENT;
+   else if(!command.kind||command.kind>255||
+           (command.kind>=independent_kinds::kFirstKind&&
+            !independentKinds.find(static_cast<uint8_t>(command.kind))))return TC_COMMAND_ERR_ARGUMENT;
    if(command.rotation>255)return TC_COMMAND_ERR_ARGUMENT;
    if(command.x<-32768||command.x>32767||command.y<-32768||command.y>32767)
     return TC_COMMAND_ERR_ARGUMENT;
@@ -2962,6 +3301,16 @@ int queryComponentTypesService(Loaded& p,uint32_t version,void* out,uint32_t out
    *static_cast<TCComponentTypesApiV1*>(out)=TCComponentTypesApiV1{
        sizeof(TCComponentTypesApiV1),TC_COMPONENT_TYPES_API_VERSION_1,&p,
        &component_types_register_api};
+   return TC_SERVICE_OK;
+  }
+  if(version==TC_COMPONENT_TYPES_API_VERSION_3){
+   if(!circuitReadOriginal||!circuitParseOriginal||!circuitWriteOriginal||!circuitMoveOriginal)
+    return TC_SERVICE_ERR_UNAVAILABLE;
+   if(outSize<sizeof(TCComponentTypesApiV3))return TC_SERVICE_ERR_SIZE;
+   *static_cast<TCComponentTypesApiV3*>(out)=TCComponentTypesApiV3{
+       sizeof(TCComponentTypesApiV3),TC_COMPONENT_TYPES_API_VERSION_3,&p,
+       &component_types_register_api,&component_types_register_v3_api,
+       &component_types_register_independent_api};
    return TC_SERVICE_OK;
   }
   if(version!=TC_COMPONENT_TYPES_API_VERSION_2)return TC_SERVICE_ERR_VERSION;
@@ -3865,6 +4214,11 @@ int queryComponentGeometryService(Loaded& p,uint32_t version,void* out,uint32_t 
  bool defaultDrawingHidden(const void* raw) {
   if(!raw)return false;
   const auto* record=static_cast<const unsigned char*>(raw);
+  if(record[0]>=independent_kinds::kFirstKind && board_objects::readU64(record,8)){
+   uint64_t sprite=0;
+   float width=0,height=0;
+   if(renderImageQuad&&declarativeSprite(record[0],sprite,width,height))return true;
+  }
   if(board_objects::readU8(record,0)!=board_objects::kCustomComponentKind)return false;
   const uint64_t customId=board_objects::readU64(record,0x188);if(!customId)return false;
   const uint64_t instanceId=board_objects::readU64(record,8);
@@ -3883,6 +4237,22 @@ int queryComponentGeometryService(Loaded& p,uint32_t version,void* out,uint32_t 
  bool capturePlacementPreview(const void* clipboard,const void* raw) {
   if(!raw)return false;
   const auto* record=static_cast<const unsigned char*>(raw);
+  const uint8_t kind=board_objects::readU8(record,0);
+  if(kind>=independent_kinds::kFirstKind){
+   uint64_t sprite=0;
+   float width=0,height=0;
+   if(!declarativeSprite(kind,sprite,width,height))return false;
+   const bool starting=!placementPreview.active;
+   placementPreview={nullptr,clipboard,0,kind,board_objects::readI16(record,2),
+                     board_objects::readI16(record,4),board_objects::readU8(record,6),true};
+   if(starting&&placementPreviewStartedCount<12){
+    ++placementPreviewStartedCount;
+    logger("Component render: placement preview taken over for kind="+
+           std::to_string(kind)+" at "+std::to_string(placementPreview.x)+","+
+           std::to_string(placementPreview.y));
+   }
+   return true;
+  }
   if(board_objects::readU8(record,0)!=board_objects::kCustomComponentKind)return false;
   const uint64_t customId=board_objects::readU64(record,0x188);
   if(!customId)return false;
@@ -3897,7 +4267,7 @@ int queryComponentGeometryService(Loaded& p,uint32_t version,void* out,uint32_t 
    const bool starting=!placementPreview.active;
    const int x=board_objects::readI16(record,2),y=board_objects::readI16(record,4);
    const uint8_t rotation=board_objects::readU8(record,6);
-   placementPreview={plugin.get(),clipboard,customId,board_objects::readI16(record,2),
+   placementPreview={plugin.get(),clipboard,customId,0,board_objects::readI16(record,2),
                      board_objects::readI16(record,4),rotation,true};
    if(starting&&placementPreviewStartedCount<12){
     ++placementPreviewStartedCount;
@@ -4802,6 +5172,91 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
   loaderOwned[build->second]="runtime component-column refresh";
   logger("Component runtime: visible component-column refresh armed");
  }
+ bool ensureIndependentMenu(){
+  if(independentKinds.available())return true;
+  if(!circuitReadOriginal||!circuitParseOriginal||!circuitWriteOriginal||!circuitMoveOriginal||
+     !buildComponentMenuOriginal||!independentSelection.available())return false;
+  const auto resolve=[&](const char* name)->void*{
+   const auto entry=symbols->values.find(name);
+   return entry==symbols->values.end()||!symbols->functions.count(entry->second)?nullptr:entry->second;
+  };
+  const bool ready=independentMenu.install(resolve,prototypeTable,independentKinds,ownedHooks,loaderOwned);
+  if(ready){
+   for(uint16_t kind=independent_kinds::kFirstKind;kind<=independent_kinds::kLastKind;++kind)
+    if(!builtinKinds.count(static_cast<uint8_t>(kind)))independentKinds.verifySlot(kind);
+  }
+  logger(std::string("Independent Mod component menu: ")+(ready?"armed":"unavailable"));
+  return ready;
+ }
+ void stageDeclarativeMod(Loaded& plugin,const Mod& mod){
+  if(!logic::installed||!ensureIndependentMenu())
+   throw std::runtime_error("Independent component compiler or game model unavailable");
+  const auto resolveCodegen=[&](const char* name)->void*{
+   const auto entry=symbols->values.find(name);
+   return entry==symbols->values.end()||!symbols->functions.count(entry->second)?nullptr:entry->second;
+  };
+  if(!independent_codegen::configure(resolveCodegen,logger))
+   throw std::runtime_error("Independent component generator unavailable");
+  const auto definitions=parseComponents(mod);
+  const auto readyTarget=resolveCodegen("is_ready__modelZsimulationZpreorder_u20953.part.0");
+  if(!independent_codegen::originalReady){
+   if(!readyTarget||MH_CreateHook(readyTarget,reinterpret_cast<void*>(&independent_codegen::ready),
+       reinterpret_cast<void**>(&independent_codegen::originalReady))!=MH_OK)
+    throw std::runtime_error("Independent component dependency ordering unavailable");
+   if(MH_EnableHook(readyTarget)!=MH_OK){
+    MH_RemoveHook(readyTarget);independent_codegen::originalReady=nullptr;
+    throw std::runtime_error("Independent component dependency ordering could not be installed");
+   }
+   ownedHooks.insert(readyTarget);
+   loaderOwned[readyTarget]="independent component dependency ordering";
+  }
+  plugin.declarativeSlots.reserve(definitions.size());
+  stageComponents(independentKinds,definitions,[&](uint8_t kind,const DeclarativeComponent& definition){
+   try {
+    if(!definition.handler.empty())
+     throw std::runtime_error("kind.simulation.handler: unknown handler "+definition.handler);
+    plugin.declarativeSlots.push_back(kind);
+    independentMenu.prepareDeclarative(kind,definition);
+    const unsigned char signature[]{137,80,78,71,13,10,26,10};
+    std::vector<unsigned char> rgba;
+    uint32_t width=0,height=0;
+    if(definition.sprite.size()<sizeof(signature)||
+       std::memcmp(definition.sprite.data(),signature,sizeof(signature))||
+       !ui_texture::decode(definition.sprite.data(),definition.sprite.size(),rgba,width,height))
+     throw std::runtime_error("kind.sprite.resource: invalid PNG");
+    const TCUiTexturePixels pixels{sizeof(pixels),width,height,1,rgba.data(),rgba.size()};
+    TCUiTexture texture{};texture.size=sizeof(texture);
+    if(textures.create(&plugin,&pixels,&texture)!=0)
+     throw std::runtime_error("kind.sprite.resource: texture upload failed");
+    plugin.declarativeSprites.emplace(kind,texture);
+    constexpr uint64_t pictureBase=0xe000000000000000ull;
+    const uint64_t pictureId=pictureBase|kind;
+    for(auto& other:loaded){
+     if(other->pictures.count(pictureId)||
+        std::find(other->componentIds.begin(),other->componentIds.end(),pictureId)!=other->componentIds.end())
+      throw std::runtime_error("kind.sprite.resource: internal picture id collision");
+    }
+    const fs::path pictureFile=core.dir/L"pictures"/
+        fs::u8path("declarative_kind_"+std::to_string(kind)+".png");
+    no_links(core.root,pictureFile);
+    atomic(pictureFile,definition.sprite);
+    plugin.pictures[pictureId]=pictureFile.u8string();
+    const std::string virtualPath="?snapshot_cc/com_custom_"+
+        std::to_string(pictureId)+".png";
+    Loaded::DeclarativePicture picture;
+    picture.id=pictureId;
+    picture.path.assign(8+virtualPath.size()+1,0);
+    const uint64_t capacity=uint64_t(virtualPath.size())|(uint64_t(1)<<62);
+    std::memcpy(picture.path.data(),&capacity,sizeof(capacity));
+    std::memcpy(picture.path.data()+8,virtualPath.data(),virtualPath.size());
+    plugin.declarativePictures.emplace(kind,std::move(picture));
+    logger("Declarative picture: kind "+std::to_string(kind)+" id "+
+           std::to_string(pictureId)+" -> "+pictureFile.u8string());
+   }catch(const std::exception& error){
+    throw std::runtime_error(mod.id+" / "+definition.declarationPath+": "+error.what());
+   }
+  });
+ }
  bool hasComponentPanelSlots(){
   for(auto& p:loaded){if(!p->active)continue;
    for(auto& slot:p->slots)if(slot.kind==TC_UI_SLOT_BOARD_COMPONENT_PANEL&&!slot.failed)return true;}
@@ -4820,7 +5275,7 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
     while the component is placed - is one texture the game asks its renderer
     for every frame, and the game builds that texture's path itself:
 
-      get_captured_path__presenterZio_u28  -> "?snapshot_cc/com_custom_<id>.png"
+      get_captured_path__presenterZio_u15 -> "?snapshot/<kind>.png"
       create_texture_unsafe__…_u364(out, path, …)   (the resolved file path)
       create_texture__…_u1978(out, path, …)         (the checked wrapper around it)
 
@@ -4841,13 +5296,18 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
     in <game>/tc-modloader-data/pictures and is refreshed whenever the Mod's own
     file changes, so a Mod may also replace its picture at run time.
 
-    Every other texture request - the built-in "?snapshot/<kind>.png" pictures,
-    sprites, menus, fonts, the game's own capture cache - is forwarded exactly
-    as it arrived (src/picture_path.hpp is the rule that tells them apart). */
+    Declarative kinds extend that same query: for a registered kind, the loader
+    answers get_captured_path with a virtual com_custom path whose id belongs to
+    the kind's cached PNG.  The game then creates the menu texture through its
+    ordinary factory.  There is no menu-only draw detour.  Every other texture
+    request is forwarded exactly as it arrived (src/picture_path.hpp is the
+    rule that tells them apart). */
  using CreateTextureUnsafe=uint64_t(*)(void* out,const void* path,void* a3,void* a4,uint64_t a5);
  using CreateTexture=uint64_t(*)(void* out,const void* path,void* a3,void* a4);
+ using CapturedPath=TCNimString*(*)(TCNimString* out,uint8_t kind,uint64_t value,uint8_t flags);
  CreateTextureUnsafe createTextureUnsafeOriginal=nullptr;
  CreateTexture createTextureOriginal=nullptr;
+ CapturedPath capturedPathOriginal=nullptr;
  /* `payload` is the Nim string the game is handed: an eight-byte capacity word,
     the path and a NUL.  It is kept here, next to the copy, because the game may
     hold the pointer past the call (a texture created from it is destroyed
@@ -4998,6 +5458,24 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
   }
   return self->createTextureUnsafeOriginal(out,path,a3,a4,a5);
  }
+ bool declarativePicturePath(uint8_t kind,TCNimString* out){
+  if(!out)return false;
+  for(auto& plugin:loaded){
+   if(!plugin->active)continue;
+   const auto found=plugin->declarativePictures.find(kind);
+   if(found==plugin->declarativePictures.end()||found->second.path.size()<9)continue;
+   out->length=found->second.path.size()-9;
+   out->data=found->second.path.data();
+   return true;
+  }
+  return false;
+ }
+ static TCNimString* detourCapturedPath(TCNimString* out,uint8_t kind,uint64_t value,uint8_t flags){
+  auto* self=activeInstance;
+  if(!self||!self->capturedPathOriginal)return out;
+  if(self->declarativePicturePath(kind,out))return out;
+  return self->capturedPathOriginal(out,kind,value,flags);
+ }
  /* The checked wrapper is hooked for the case where a caller hands it the
     virtual path directly (the palette asks the unsafe factory itself, which is
     why the spike saw only that one).  It needs no substitution of its own: it
@@ -5045,26 +5523,36 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
   const bool checked=arm("create_texture__presenterZrendererZtextureZtexture_u1978",
                          reinterpret_cast<void*>(&NativeRuntime::detourCreateTexture),
                          reinterpret_cast<void**>(&createTextureOriginal));
+  const bool captured=arm("get_captured_path__presenterZio_u15",
+                          reinterpret_cast<void*>(&NativeRuntime::detourCapturedPath),
+                          reinterpret_cast<void**>(&capturedPathOriginal));
   if(!factory){
    logger("Component picture: the game's texture factory is unavailable; tc.component.render V5 stays closed");
    return;
   }
+  if(!captured)
+   logger("Component picture: the game's captured-path query is unavailable; declarative menu sprites cannot be served");
   if(!checked)
    logger("Component picture: the checked texture wrapper is unavailable; the factory hook covers every request");
   logger(std::string("Component render: picture control armed (")+
-         (checked?"create_texture_unsafe + create_texture":"create_texture_unsafe only")+")");
+         (checked?"create_texture_unsafe + create_texture":"create_texture_unsafe only")+
+         "; captured path query)");
  }
  /* Which component the drawer is describing: the game's own selection set holds
     the board's component indices (the same numbering the record array uses) and
     the game's own membership function answers for one index, so the scan below
     asks it rather than reading a bucket layout. */
- bool shownComponent(uint64_t* instance,uint64_t* customId){
-  if(!selectedComponentSet||!selectionContains)return false;
+ std::optional<internal_types::Resolution> shownComponent(){
+  if(!selectedComponentSet||!selectionContains)return std::nullopt;
   TCGameHandle board{};const void* boardRaw=nullptr;
-  if(gameHandles.current(TC_GAME_OBJECT_BOARD,&board)!=TC_HANDLE_OK)return false;
-  if(gameHandles.resolve(&board,&boardRaw)!=TC_HANDLE_OK)return false;
+  if(gameHandles.current(TC_GAME_OBJECT_BOARD,&board)!=TC_HANDLE_OK)return std::nullopt;
+  if(gameHandles.resolve(&board,&boardRaw)!=TC_HANDLE_OK)return std::nullopt;
   board_objects::Arrays arrays{};
-  if(!board_objects::readArrays(boardRaw,arrays))return false;
+  if(!board_objects::readArrays(boardRaw,arrays))return std::nullopt;
+  const auto builtinKnown=[&](uint8_t kind){return builtinKinds.count(kind)!=0;};
+  const auto legacyExists=[&](uint64_t customId){
+   return !customPrototypeContains||customPrototypeContains(customId)!=0;
+  };
   for(uint64_t index=0;index<arrays.components;++index){
    const unsigned char* record=arrays.componentData+board_objects::kRecordHeader+
                                index*board_objects::kComponentStride;
@@ -5074,13 +5562,9 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
    const uint64_t id=board_objects::readU64(record,8);
    if(!selectionContains(selectedComponentSet,index)&&
       !(id&&selectionContains(selectedComponentSet,id)))continue;
-   if(board_objects::readU8(record,0)!=board_objects::kCustomComponentKind)return false;
-   const uint64_t custom=board_objects::readU64(record,0x188);
-   if(!custom)return false;
-   *customId=custom;*instance=id;
-   return *instance!=0;
+   return internal_types::resolveRecord(record,independentKinds,builtinKnown,legacyExists);
   }
-  return false;
+  return std::nullopt;
  }
  /* Called from inside the drawer, with that window's cursor sitting where the
     game's own rows ended: the slots draw ordinary widgets from there. */
@@ -5091,8 +5575,12 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
      them, with or without a panel slot: a Mod that only ships a field table
      gets an editor. */
   if(!haveSlots&&!hasComponentEditorRows())return;
-  uint64_t instance=0,customId=0;
-  const bool shown=shownComponent(&instance,&customId);
+  const auto selection=shownComponent();
+  const bool resolved=selection&&selection->status==internal_types::ResolutionStatus::Resolved;
+  const bool shown=resolved&&selection->type.type!=internal_types::TypeClass::Builtin;
+  const uint64_t instance=selection?selection->instance_id:0;
+  const uint64_t customId=resolved&&selection->type.type==internal_types::TypeClass::LegacyCustom
+      ?selection->type.legacy_custom_id:0;
   /* The draw trace (TC_PANEL_TRACE=1) only keeps what is drawn while the drawer
      describes one of our components. */
   panelShowsModComponent=shown;
@@ -5102,19 +5590,33 @@ static void detourRedrawComponent(void* a1,void* a2,void* a3,void* a4,uint64_t a
      selected type means the drawer never showed it, and a line with the type but
      no rows means the host decided not to draw them. */
   static int traced=0;
-  static uint64_t lastShown=~uint64_t(0);
+  static std::string lastShown;
   /* `shown` is a bool and `lastShown` an id, so comparing them directly was
      always true: the line below logged every frame (measured: 453 lines in one
      test run, one file write per frame).  Compare the id. */
-  const uint64_t shownId=shown?customId:0;
-  if(traced<3||shownId!=lastShown){
+  std::string description="no component";
+  if(selection){
+   if(selection->status!=internal_types::ResolutionStatus::Resolved){
+    description="rejected "+std::string(internal_types::statusName(selection->status))+
+                " kind="+hexValue(selection->runtime_kind)+
+                " instance="+hexValue(selection->instance_id);
+   }else if(selection->type.type==internal_types::TypeClass::Builtin){
+    description="original kind="+hexValue(selection->type.builtin_kind)+
+                " instance="+hexValue(instance);
+   }else if(selection->type.type==internal_types::TypeClass::LegacyCustom){
+    description="legacy custom "+hexValue(customId)+" instance "+hexValue(instance);
+   }else{
+    description="independent mod="+selection->type.independent.modId+
+                " local="+std::to_string(selection->type.independent.localId)+
+                " kind="+hexValue(selection->runtime_kind)+" instance="+hexValue(instance);
+   }
+  }
+  if(traced<3||description!=lastShown){
    ++traced;
-   lastShown=shownId;
+   lastShown=description;
    logger(std::string("Component panel: the drawer drew, selected=")+
           std::to_string(selectedComponentSet&&selectionLen?selectionLen(selectedComponentSet):0)+
-          " showing "+
-          (shown?("custom "+hexValue(customId)+" instance "+hexValue(instance)):
-                 std::string("no Mod component")));
+          " showing "+description);
   }
   if(!shown)return;
   /* The game's own fold switch is the last item it submitted in the title row,
@@ -7279,8 +7781,54 @@ void invokeComponentRenderer(Loaded& plugin,ComponentRenderer& renderer,
    statuses[plugin.id]="元件绘制回调异常：本次运行已停用";statusLevels[plugin.id]=2;}
   drawContext.active=false;renderPopClip(list);
  }
+ bool declarativeSprite(uint8_t kind,uint64_t& sprite,float& width,float& height) const {
+  for(const auto& plugin:loaded){
+   if(!plugin->active)continue;
+   const auto item=plugin->declarativeSprites.find(kind);
+   if(item==plugin->declarativeSprites.end())continue;
+   const auto& texture=item->second;
+   if(!textures.resolve(plugin.get(),texture.handle,&sprite))return false;
+   width=static_cast<float>(texture.width);height=static_cast<float>(texture.height);
+   return true;
+  }
+  return false;
+ }
+ void drawDeclarativeSpriteAt(uint8_t kind,int16_t x,int16_t y,uint8_t rotation,void* list,
+                              const RenderVec2& origin,const RenderVec2& ex,const RenderVec2& ey) {
+  uint64_t sprite=0;
+  float width=0,height=0;
+  if(!renderImageQuad||!declarativeSprite(kind,sprite,width,height))return;
+  const RenderVec2 centre{origin.x+x*ex.x+y*ey.x,origin.y+x*ex.y+y*ey.y};
+  RenderVec2 axisX=ex,axisY=ey;
+  switch(rotation&3u){
+   case 1:axisX=ey;axisY={-ex.x,-ex.y};break;
+   case 2:axisX={-ex.x,-ex.y};axisY={-ey.x,-ey.y};break;
+   case 3:axisX={-ey.x,-ey.y};axisY=ex;break;
+  }
+  const auto point=[&](float u,float v){
+   return RenderVec2{centre.x+u*axisX.x+v*axisY.x,centre.y+u*axisX.y+v*axisY.y};
+  };
+  const float halfWidth=width/40.f,halfHeight=height/40.f;
+  renderImageQuad(list,sprite,point(-halfWidth,-halfHeight),point(halfWidth,-halfHeight),
+      point(halfWidth,halfHeight),point(-halfWidth,halfHeight),
+      {0.f,0.f},{1.f,0.f},{1.f,1.f},{0.f,1.f},0xffffffffu);
+ }
+ void drawDeclarativeSprite(const unsigned char* record,void* list,const RenderVec2& origin,
+                            const RenderVec2& ex,const RenderVec2& ey) {
+  drawDeclarativeSpriteAt(record[0],board_objects::readI16(record,2),board_objects::readI16(record,4),
+                          board_objects::readU8(record,6),list,origin,ex,ey);
+ }
  void dispatchComponentRender(){
-  bool anyRender=false;for(auto& plugin:loaded)if(plugin->active)for(auto& item:plugin->renderers)if(item.draw&&!item.failed){anyRender=true;break;}
+  bool anyRender=false;
+  for(const auto& plugin:loaded){
+   if(!plugin->active)continue;
+   if(!plugin->declarativeSprites.empty()||
+      std::any_of(plugin->renderers.begin(),plugin->renderers.end(),
+                  [](const auto& item){return item.draw&&!item.failed;})){
+    anyRender=true;
+    break;
+   }
+  }
   if(!anyRender&&!componentInputs.hasHandlers())return;
   TCGameHandle board{};if(gameHandles.current(TC_GAME_OBJECT_BOARD,&board)!=TC_HANDLE_OK)return;
   void* io=renderGetIo();void* viewport=renderGetMainViewport();
@@ -7327,6 +7875,10 @@ void invokeComponentRenderer(Loaded& plugin,ComponentRenderer& renderer,
   for(uint64_t index=0;index<arrays.components;++index){
    const unsigned char* record=arrays.componentData+board_objects::kRecordHeader+
                                index*board_objects::kComponentStride;
+   if(record[0]>=independent_kinds::kFirstKind){
+    drawDeclarativeSprite(record,list,baseOrigin,ex,ey);
+    continue;
+   }
    if(board_objects::readU8(record,0)!=board_objects::kCustomComponentKind)continue;
    const uint64_t customId=board_objects::readU64(record,0x188);if(!customId)continue;
    TCGameHandle component{};
@@ -7375,7 +7927,10 @@ void invokeComponentRenderer(Loaded& plugin,ComponentRenderer& renderer,
      retained mesh, the callback is an immediate-mode draw, so it is re-submitted
      every frame while the game still reports that record as live. */
   const PlacementPreview preview=placementPreview;
-  if(preview.active&&preview.owner&&preview.owner->active){
+  if(preview.active&&preview.kind>=independent_kinds::kFirstKind){
+   drawDeclarativeSpriteAt(preview.kind,preview.x,preview.y,preview.rotation,
+                           list,baseOrigin,ex,ey);
+  }else if(preview.active&&preview.owner&&preview.owner->active){
    auto renderer=std::find_if(preview.owner->renderers.begin(),preview.owner->renderers.end(),
        [&](const ComponentRenderer& item){return item.customId==preview.customId&&
                                                 item.draw&&!item.failed;});
@@ -7490,8 +8045,14 @@ void invokeComponentRenderer(Loaded& plugin,ComponentRenderer& renderer,
     count=static_cast<uint32_t>(*reinterpret_cast<const int64_t*>(found->second));
    dispatchEvent(TC_EVENT_SAVE,count,nullptr,nullptr);
    const uint64_t setting=reinterpret_cast<uint64_t(*)(uint32_t)>(settingGetter)(2);
-   reinterpret_cast<void(*)(const TCNimString*,void*,void*,void*,uint64_t)>(save)(
-       &path,model,modelField,board,setting);
+   if(saveSchematicOriginal){
+    tc::logic::notifySave();
+    if(!writeSchematic(&path,[&](const TCNimString* destination){
+     reinterpret_cast<SaveSchematicFn>(saveSchematicOriginal)(destination,model,modelField,board,setting);
+    }))return TC_COMMAND_ERR_EXECUTION;
+   }else {
+    reinterpret_cast<SaveSchematicFn>(save)(&path,model,modelField,board,setting);
+   }
    logger("Circuit save: wrote current Board to "+text+
           (directory==currentLevelName
                ?std::string()
@@ -7631,7 +8192,10 @@ void invokeComponentRenderer(Loaded& plugin,ComponentRenderer& renderer,
  }
  static int register_component_api(void* c,const TCNativeComponentDefinition* d){auto& p=*(Loaded*)c;if(!p.accepting)return -1;try {std::vector<uint8_t> encoded;const bool adopt=p.owner->foundryEntryCarriesId(d&&d->name?d->name:"",d?d->custom_id:0);int result=registerNativeComponent(&p.host,d,&encoded,adopt);if(!result){p.logicIds.push_back(d->custom_id);p.componentIds.push_back(d->custom_id);p.owner->noteComponentType(p,d->custom_id,d->name,-1);provideFoundrySchematicBytes(*p.owner,p.host,d->name?d->name:"",d->custom_id,encoded);}else log_api(c,("Component registration rejected: "+std::to_string(result)).c_str());return result;}catch(const std::exception& e){log_api(c,e.what());return -4;}catch(...){return -4;}}
  static int register_ui_page_api(void* c,const TCUiPageDefinition* d){auto& p=*(Loaded*)c;if(!p.accepting)return -1;if(!d||d->size<sizeof(TCUiPageDefinition)||!d->page_id||!d->page_id[0]||!d->draw)return -2;std::string id=d->page_id;if(id.size()>=64||id.find("###")!=std::string::npos)return -2;if(p.pages.size()>=kMaxPagesPerPlugin)return -4;for(auto& page:p.pages)if(page.id==id)return -3;p.pages.push_back(UiPage{id,d->title?d->title:"",d->draw,d->user,false});log_api(c,("UI page registered: "+id).c_str());return 0;}
-  void reject(Loaded& p){componentInputs.clearOwner(&p);componentChannels.clearOwner(&p);logic::finish(p.logicIds,false);component_registry::dropMod(p.id);p.editorFields.clear();p.settings.clear();p.settingChanged=nullptr;p.settingUser=nullptr;for(auto it=instanceFootprints.begin();it!=instanceFootprints.end();)if(it->second.owner==&p)it=instanceFootprints.erase(it);else ++it;if(!p.componentIds.empty()){TCGameModel game;if(game.load(&p.host))for(auto id:p.componentIds)game.removeCustomPrototype(id);p.componentIds.clear();}for(auto target:p.hooks){MH_DisableHook(target);MH_RemoveHook(target);ownedHooks.erase(target);}p.hooks.clear();dropHookLinks(p.id);dropEventListeners(p.id);dropLifecycleListeners(p);dropCommands(p);dropTransactions(p);dropComposeSessions(p);if(p.plugin.on_unload){try{p.plugin.on_unload(p.plugin.user);}catch(...) {}}for(auto& font:p.fonts)destroyComponentFont(p,font.second);p.fonts.clear();p.deviceCallback=nullptr;p.deviceUser=nullptr;/* The image table keeps only names and handles: the texture manager is about to retire every GL object this Mod owns, so nothing is released twice here. */p.images.forget();textures.reject(&p);p.plugin={};p.accepting=false;p.active=false;/* Keep rejected DLL mapped: it may have static destructors/threads. */}
+  void reject(Loaded& p){
+   for(const auto kind:p.declarativeSlots)independentMenu.dropPrepared(kind);
+   p.declarativeSlots.clear();p.declarativeSprites.clear();p.declarativePictures.clear();p.pictures.clear();
+   independentKinds.reject(p.id);componentInputs.clearOwner(&p);componentChannels.clearOwner(&p);logic::finish(p.logicIds,false);component_registry::dropMod(p.id);p.editorFields.clear();p.settings.clear();p.settingChanged=nullptr;p.settingUser=nullptr;for(auto it=instanceFootprints.begin();it!=instanceFootprints.end();)if(it->second.owner==&p)it=instanceFootprints.erase(it);else ++it;if(!p.componentIds.empty()){TCGameModel game;if(game.load(&p.host))for(auto id:p.componentIds)game.removeCustomPrototype(id);p.componentIds.clear();}for(auto target:p.hooks){MH_DisableHook(target);MH_RemoveHook(target);ownedHooks.erase(target);}p.hooks.clear();dropHookLinks(p.id);dropEventListeners(p.id);dropLifecycleListeners(p);dropCommands(p);dropTransactions(p);dropComposeSessions(p);if(p.plugin.on_unload){try{p.plugin.on_unload(p.plugin.user);}catch(...) {}}for(auto& font:p.fonts)destroyComponentFont(p,font.second);p.fonts.clear();p.deviceCallback=nullptr;p.deviceUser=nullptr;/* The image table keeps only names and handles: the texture manager is about to retire every GL object this Mod owns, so nothing is released twice here. */p.images.forget();textures.reject(&p);p.plugin={};p.accepting=false;p.active=false;/* Keep rejected DLL mapped: it may have static destructors/threads. */}
 
 
  /* Registers a panel for one of the game's own screens.  Same validation and
@@ -8737,6 +9301,9 @@ armSelectionMeshTrace();
   armMissingModCapture();
   armConfigUndo();
   armSaveDispatch();
+  armIndependentKindRead();
+  logger(std::string("Independent kind selection cache: ")+
+         (independentSelection.install(symbols->values)?"256 native slots":"unavailable"));
   /* Board handles and the SCENE_CHANGE event both hang off scene.change, so its
      detour is taken before any plugin gets a chance to hook it (see
      armSceneChangeTracking). */
@@ -8758,22 +9325,31 @@ armSelectionMeshTrace();
   std::set<std::string> visiting,done,failed;std::function<void(const std::string&)> load=[&](const std::string& id){if(done.count(id))return;if(!visiting.insert(id).second){failed.insert(id);statuses[id]="依赖循环";return;}if(!mods.count(id)){failed.insert(id);statuses[id]="Mod 缺失或无效";done.insert(id);return;}auto& m=*mods.at(id);
    for(auto& dep:m.dependencies){if(!core.enabled(dep)){failed.insert(dep);}else load(dep);if(failed.count(dep))failed.insert(id);}
    if(failed.count(id)){statuses[id]="依赖未成功加载";done.insert(id);return;}
-   if(!m.entry.empty()) {auto p=std::make_unique<Loaded>();p->owner=this;p->id=id;
-    try {if(!core.state.contains("native")||core.state["native"].value(id,"")!=m.digest)throw std::runtime_error("包内容已改变，请在 Mods 页面重新应用后重启");
+   if(!m.entry.empty()||!m.components.empty()) {auto p=std::make_unique<Loaded>();p->owner=this;p->id=id;
+    try {if(!core.applied_package_matches(m))throw std::runtime_error("包内容已改变，请在 Mods 页面重新应用后重启");
+     timing::Registration registration;
+     if(!m.entry.empty()){
      auto cache=core.dir/L"plugins"/fs::u8path(id)/m.digest;no_links(core.root,cache);fs::create_directories(cache);for(auto& [rel,bytes]:m.native){auto out=cache/fs::u8path(rel);no_links(core.root,out);auto tmp=out;tmp+=L".tc-tmp";no_links(core.root,tmp);if(!fs::exists(out)||hash(read(out))!=hash(bytes))atomic(out,bytes);}
       auto data=core.dir/L"plugin-data"/fs::u8path(id);no_links(core.root,data);fs::create_directories(data);p->folder=data.u8string();p->packageRoot=cache;
       /* The capability mask below is the promise the manifest's "capabilities"
          list is checked against while the package is scanned, so both sides
          read the same table (src/capabilities.hpp). */
 p->host={sizeof(TCHost),TC_MOD_API_VERSION,p.get(),TC_GAME_BUILD_LABEL,p->id.c_str(),p->folder.c_str(),log_api,resolve,engine_api,hook_api,register_logic_api,register_component_api,register_ui_page_api,create_ui_texture_api,load_ui_texture_api,release_ui_texture_api,register_ui_slot_api,TC_MODLOADER_VERSION_CODE,0u,loader_capabilities(),report_status_api,resolve_alias_api,register_hook_chain_api,add_event_listener_api,get_current_game_handle_api,validate_game_handle_api,resolve_game_handle_api,query_service_api};p->plugin.size=sizeof(TCPlugin);
-     p->dll=LoadLibraryExW((cache/fs::u8path(m.entry)).c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);if(!p->dll)throw std::runtime_error("LoadLibrary failed: "+std::to_string(GetLastError()));auto entry=(TCModLoad)GetProcAddress(p->dll,"tc_mod_load");if(!entry)throw std::runtime_error("Missing tc_mod_load export");timing::Registration registration;if(entry(&p->host,&p->plugin)!=0||p->plugin.size!=sizeof(TCPlugin))throw std::runtime_error("Plugin rejected API / initialization failed");
-     p->accepting=false;for(auto h:p->hooks)if(MH_EnableHook(h)!=MH_OK)throw std::runtime_error("Cannot enable hook");timing::commit(registration);logic::finish(p->logicIds,true);p->active=true;if(!p->reported)statuses[id]="运行中（原生代码）";
+     p->dll=LoadLibraryExW((cache/fs::u8path(m.entry)).c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);if(!p->dll)throw std::runtime_error("LoadLibrary failed: "+std::to_string(GetLastError()));auto entry=(TCModLoad)GetProcAddress(p->dll,"tc_mod_load");if(!entry)throw std::runtime_error("Missing tc_mod_load export");if(entry(&p->host,&p->plugin)!=0||p->plugin.size!=sizeof(TCPlugin))throw std::runtime_error("Plugin rejected API / initialization failed");
+     }
+     if(!m.components.empty())stageDeclarativeMod(*p,m);
+     p->accepting=false;for(auto h:p->hooks)if(MH_EnableHook(h)!=MH_OK)throw std::runtime_error("Cannot enable hook");timing::commit(registration);logic::finish(p->logicIds,true);
+     if(independentKinds.publish(p->id)){
+      independentSelection.invalidateIndependent();independentMenu.refresh();++componentMenuGeneration;
+     }
+     p->active=true;if(!p->reported)statuses[id]=m.entry.empty()?"运行中（声明式元件）":"运行中（原生代码）";
+     if(!p->declarativeSlots.empty())logger("Declarative loaded: "+id+"; kinds="+std::to_string(p->declarativeSlots.size()));
      logger("Native loaded: "+id+"; hooks="+std::to_string(p->hooks.size())+(m.capabilities.empty()?std::string():"; declared capabilities: "+[&]{std::string list;for(auto& name:m.capabilities){if(!list.empty())list+=", ";list+=name;}return list;}()));
     }catch(const std::exception&e){
      /* A plugin that explained itself through report_status keeps that line: it
         is more specific than "Plugin rejected API / initialization failed", and
         the player is looking at the Mods page, not at the log. */
-     if(!p->reported)statuses[id]=e.what();
+     if(!p->reported||!m.components.empty())statuses[id]=e.what();
      failed.insert(id);logger("Native failed: "+id+": "+e.what());reject(*p);
     }loaded.push_back(std::move(p));
    }

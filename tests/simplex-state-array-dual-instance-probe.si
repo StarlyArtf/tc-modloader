@@ -1,0 +1,33 @@
+var first = array(<U16>, 32)
+var second = array(<U16>, 32)
+
+def reset_both() None {
+    first = array(<U16>, 32)
+    second = array(<U16>, 32)
+}
+
+def write_ref($target: Arr[U16], index: Int, value: U16) None {
+    target[index] = value
+}
+
+reset_both()
+write_ref($first, 5, U16 0x1234)
+write_ref($second, 5, U16 0xABCD)
+write_ref($first, 6, U16 0x5678)
+if first[5] != U16 0x1234 {
+    exit(50)
+}
+if second[5] != U16 0xABCD {
+    exit(51)
+}
+if second[6] != U16 0 {
+    exit(52)
+}
+reset_both()
+if first[5] != U16 0 {
+    exit(53)
+}
+if second[5] != U16 0 {
+    exit(54)
+}
+exit(0)

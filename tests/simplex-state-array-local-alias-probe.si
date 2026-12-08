@@ -1,0 +1,16 @@
+var cells = array(<U8>, 16)
+
+def write_ref($target: Arr[U8], index: Int, value: U8) None {
+    target[index] = value
+}
+
+def write_local_alias($target: Arr[U8], index: Int, value: U8) None {
+    var local_alias = target
+    write_ref($local_alias, index, value)
+}
+
+write_local_alias($cells, 5, U8 0x8E)
+if cells[5] != U8 0x8E {
+    exit(45)
+}
+exit(0)

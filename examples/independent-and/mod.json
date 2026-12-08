@@ -1,0 +1,9 @@
+{
+  "format": 2,
+  "id": "example.independent-and",
+  "name": "Independent AND",
+  "version": "0.1.0",
+  "author": "TC Mod Loader",
+  "description": "Adds an independently numbered AND to the original component menu.",
+  "native": {"api": 1, "entry": "native/independent-and.dll"}
+}

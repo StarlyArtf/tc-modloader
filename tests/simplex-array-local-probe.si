@@ -1,0 +1,20 @@
+var cells = array(<U1>, 2)
+
+def reset($value: Arr[U1]) None {
+    value = array(<U1>, 2)
+}
+
+def write($value: Arr[U1]) None {
+    value[0] = U1 1
+}
+
+def read(value: Arr[U1]) U1 {
+    return value[0]
+}
+
+reset($cells)
+write($cells)
+if read(cells) != U1 1 {
+    exit(2)
+}
+exit(0)

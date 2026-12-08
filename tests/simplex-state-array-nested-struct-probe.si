@@ -1,0 +1,24 @@
+type Point Struct {
+    x: U8,
+    y: U16,
+}
+
+var points = array(<Point>, 8)
+
+def reset_nested() None {
+    points = array(<Point>, 8)
+}
+
+reset_nested()
+points[3].x = U8 0x7A
+points[3].y = U16 0xBEEF
+if points[3].x != U8 0x7A {
+    exit(70)
+}
+if points[3].y != U16 0xBEEF {
+    exit(71)
+}
+if points[1].y != U16 0 {
+    exit(73)
+}
+exit(0)

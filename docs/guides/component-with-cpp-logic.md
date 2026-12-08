@@ -1,8 +1,9 @@
 # 教程：让元件行为由 C++ 决定
 
-**新元件推荐直接使用 [声明式 C++ 元件接口](../sdk/native-components.md)**：
+需要自定义 C++ 回调的新元件，目前使用 [声明式 C++ 元件接口](../sdk/native-components.md)。
 填写 `TCNativeComponent` 的 ID、名称、输入／输出和回调，再调用 `registerWith(host)`。
 加载器自动生成定义，作者无需准备 `circuit.data`。`examples/byte-adder` 已使用此路径。
+新元件的总体优先顺序见 [元件开发路线](../sdk/README.md#元件开发路线)。
 下面保留已有电路文件的低层导入教程。
 
 目标：在游戏里放一个自定义元件，它的每周期行为由插件的 C++ 回调决定；关卡判定、其它

@@ -1,0 +1,32 @@
+type State Struct {
+    cells: U64,
+}
+
+var state = State {
+    cells: U64 0,
+}
+
+def reset($value: State) None {
+    value.cells = U64 0
+}
+
+def write($value: State, index: Int, bit: U1) None {
+    let shift = U64 index
+    let mask = U64 (U64 1 << shift)
+    value.cells = (value.cells & ~mask) | ((U64 bit & U64 1) << shift)
+}
+
+def read(value: State, index: Int) U1 {
+    let shift = U64 index
+    return U1 ((value.cells >> shift) & U64 1)
+}
+
+reset($state)
+write($state, 1, U1 1)
+if read(state, 0) != U1 0 {
+    exit(2)
+}
+if read(state, 1) != U1 1 {
+    exit(3)
+}
+exit(0)

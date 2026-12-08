@@ -98,7 +98,7 @@ inline bool version_satisfies(const std::string& version,const std::string& cons
 }
 struct Mod {
  std::string id,name,version,author,description,error,digest,entry; fs::path source;
- std::map<std::string,std::string> files,native;
+ std::map<std::string,std::string> files,native,components;
  /* Required and optional dependencies, in declaration order, plus the version
     constraint each one carries ("" means "any version"). */
  std::vector<std::string> dependencies,optional;
@@ -163,6 +163,11 @@ public:
  float ui_scale=1.f;
  Core(fs::path r,uint64_t caps=loader_capabilities()):root(fs::absolute(r).lexically_normal()),dir(root/L"tc-modloader-data") {capabilities=caps;no_links(root,dir); no_links(root,dir/L"blobs"); fs::create_directories(dir/L"blobs"); for(auto name:{L"lock",L"state.json",L"transaction.json",L"state.json.tc-tmp",L"transaction.json.tc-tmp"})no_links(root,dir/name); Lock lock(dir/L"lock"); recover(); reload();}
  void reload(){state=jsonfile(dir/L"state.json",J{{"enabled",J::array()},{"files",J::object()}});}
+ // The persisted "native" map also tracks declarative packages. Keep the
+ // key so previously enabled native plugins retain their recorded digests.
+ bool applied_package_matches(const Mod& mod) const {
+  return state.contains("native")&&state["native"].value(mod.id,"")==mod.digest;
+ }
  bool enabled(const std::string& id) const {for(auto& e:state.at("enabled")) if(e==id)return true;return false;}
  std::set<std::string> enabled_set() const {std::set<std::string> r;for(auto& e:state.at("enabled"))r.insert(e.get<std::string>());return r;}
  std::string current(const std::string& rel){auto p=root/fs::u8path(rel);no_links(root,p);return fs::exists(p)?hash(read(p)):"";}
@@ -183,7 +188,8 @@ public:
      std::string path=st.m_filename;if(!safe(path))throw std::runtime_error("Unsafe package path: "+path);
      if(!seen.insert(lower(path)).second)throw std::runtime_error("Duplicate package path: "+path);
      total+=st.m_uncomp_size;if(st.m_uncomp_size>64*1024*1024||total>256*1024*1024)throw std::runtime_error("Expanded package is too large");
-     if(path!="mod.json"&&path.rfind("files/",0)!=0&&path.rfind("native/",0)!=0)throw std::runtime_error("Only mod.json, files/ and native/ are supported");
+     if(path!="mod.json"&&path.rfind("files/",0)!=0&&path.rfind("native/",0)!=0&&path.rfind("components/",0)!=0)
+      throw std::runtime_error("Only mod.json, files/, native/ and components/ are supported");
      size_t len{};void* data=mz_zip_reader_extract_to_heap(&z,i,&len,0);if(!data)throw std::runtime_error("Archive CRC/decompression failed");contents[path]=std::string((char*)data,len);mz_free(data);
     }
     if(!contents.count("mod.json"))throw std::runtime_error("Missing mod.json");if(contents.at("mod.json").size()>65536)throw std::runtime_error("Manifest exceeds 64 KiB");auto j=J::parse(contents.at("mod.json"));if(j.at("format")!=1&&j.at("format")!=2)throw std::runtime_error("Unsupported Mod format");
@@ -193,15 +199,27 @@ public:
     parse_dependencies(j,"optional",m.optional,m.optional_versions);
     parse_capabilities(j,capabilities,m.capabilities);
     if(j.contains("native")){if(j.at("format")!=2||j.at("native").at("api")!=1)throw std::runtime_error("Native plugin requires format 2 / API 1");m.entry=j.at("native").at("entry").get<std::string>();if(!safe(m.entry)||m.entry.rfind("native/",0)!=0||lower(fs::u8path(m.entry).extension().u8string())!=".dll")throw std::runtime_error("Invalid native entry");}
-    for(auto& [p,data]:contents){if(p=="mod.json")continue;if(p.rfind("native/",0)==0){m.native[p]=std::move(data);continue;}auto rel=p.substr(6);if(!resource(rel))throw std::runtime_error("Unsupported target: "+rel);m.files[rel]=std::move(data);}
+    for(auto& [p,data]:contents){
+     if(p=="mod.json")continue;
+     if(p.rfind("native/",0)==0){m.native[p]=std::move(data);continue;}
+     if(p.rfind("components/",0)==0){
+      if(j.at("format")!=2)throw std::runtime_error("Component files require Mod format 2");
+      m.components[p]=std::move(data);
+      continue;
+     }
+     auto rel=p.substr(6);
+     if(!resource(rel))throw std::runtime_error("Unsupported target: "+rel);
+     m.files[rel]=std::move(data);
+    }
     if(!m.native.empty()&&m.entry.empty())throw std::runtime_error("Native files require a native manifest entry");
     if(!m.entry.empty()){if(!m.native.count(m.entry))throw std::runtime_error("Native entry DLL missing");auto& b=m.native.at(m.entry);if(b.size()<256||b.substr(0,2)!="MZ")throw std::runtime_error("Invalid native DLL");uint32_t pe{};memcpy(&pe,b.data()+0x3c,4);if(pe>b.size()-26||b.substr(pe,4)!=std::string("PE\0\0",4))throw std::runtime_error("Invalid native PE header");uint16_t machine{},flags{};memcpy(&machine,b.data()+pe+4,2);memcpy(&flags,b.data()+pe+22,2);if(machine!=0x8664||!(flags&0x2000))throw std::runtime_error("Native entry must be a Windows x64 DLL");}
     for(auto& patch:j.value("patches",J::array())) {auto rel=patch.at("path").get<std::string>();if(!resource(rel))throw std::runtime_error("Unsupported patch target: "+rel);
      if(!m.files.count(rel)){std::string original;bool managed=false;for(auto it=state["files"].begin();it!=state["files"].end();++it)if(lower(it.key())==lower(rel)){auto h=it.value().at("original").get<std::string>();if(h.size()!=64||h.find_first_not_of("0123456789abcdef")!=h.npos)throw std::runtime_error("Patch target has no original file");no_links(root,dir/L"blobs"/h);original=read(dir/L"blobs"/h);if(hash(original)!=h)throw std::runtime_error("Backup checksum failed");managed=true;break;}if(!managed){no_links(root,root/fs::u8path(rel));original=read(root/fs::u8path(rel));}m.files[rel]=original;}
      auto find=patch.at("find").get<std::string>(),replacement=patch.at("replace").get<std::string>();auto& data=m.files[rel];auto at=data.find(find);if(find.empty()||at==data.npos||data.find(find,at+find.size())!=data.npos)throw std::runtime_error("Patch must match exactly once: "+rel);data.replace(at,find.size(),replacement);
     }
-    if(m.files.empty()&&m.entry.empty())throw std::runtime_error("Package has no resource files or native entry");
-   }catch(const std::exception& e){m.error=e.what();m.files.clear();}if(z.m_pState)mz_zip_reader_end(&z);mods.push_back(std::move(m));
+    if(m.files.empty()&&m.entry.empty()&&m.components.empty())
+     throw std::runtime_error("Package has no resource files, native entry or component files");
+   }catch(const std::exception& e){m.error=e.what();m.files.clear();m.components.clear();}if(z.m_pState)mz_zip_reader_end(&z);mods.push_back(std::move(m));
   }
   std::sort(mods.begin(),mods.end(),[](const Mod&a,const Mod&b){return a.id<b.id;});
   std::map<std::string,int> counts;for(auto& m:mods)if(!m.id.empty())counts[m.id]++;for(auto& m:mods)if(counts[m.id]>1)m.error="Duplicate Mod id";
@@ -218,7 +236,10 @@ public:
   std::map<std::string,std::string> existing;for(auto it=state["files"].begin();it!=state["files"].end();++it)existing[lower(it.key())]=it.key();
   std::map<std::string,std::string> normalized;for(auto& [rel,data]:desired)normalized[existing.count(lower(rel))?existing[lower(rel)]:rel]=data;desired=std::move(normalized);
   std::set<std::string> visiting,visited;std::function<void(const std::string&)> visit=[&](const std::string& id){if(visited.count(id))return;if(!visiting.insert(id).second)throw std::runtime_error("Dependency cycle: "+id);for(auto& dep:byId.at(id)->dependencies)visit(dep);visiting.erase(id);visited.insert(id);};for(auto& id:selected)visit(id);
-  J next={{"enabled",selected},{"files",J::object()},{"native",J::object()}};for(auto& id:selected)if(!byId.at(id)->entry.empty())next["native"][id]=byId.at(id)->digest;
+  J next={{"enabled",selected},{"files",J::object()},{"native",J::object()}};for(auto& id:selected){
+   const auto& mod=*byId.at(id);
+   if(!mod.entry.empty()||!mod.components.empty())next["native"][id]=mod.digest;
+  }
   std::set<std::string> paths;for(auto& [rel,data]:desired)paths.insert(rel);for(auto it=state["files"].begin();it!=state["files"].end();++it)paths.insert(it.key());
   J changes=J::array();
   for(auto& rel:paths){auto before=current(rel);bool old=state["files"].contains(rel);if(old&&before!=state["files"][rel].at("deployed"))throw std::runtime_error("File changed outside loader; preserve it before retrying: "+rel);

@@ -1,0 +1,30 @@
+var cells = array(<U8>, 16)
+var alias = cells
+
+def write_ref($target: Arr[U8], index: Int, value: U8) None {
+    target[index] = value
+}
+
+def reallocate_instance() None {
+    cells = array(<U8>, 16)
+}
+
+write_ref($alias, 3, U8 0x6C)
+if cells[3] != U8 0x6C {
+    exit(40)
+}
+reallocate_instance()
+if alias[3] != U8 0x6C {
+    exit(41)
+}
+if cells[3] != U8 0 {
+    exit(42)
+}
+write_ref($alias, 4, U8 0x7D)
+if alias[4] != U8 0x7D {
+    exit(43)
+}
+if cells[4] != U8 0 {
+    exit(44)
+}
+exit(0)

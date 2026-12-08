@@ -5,11 +5,12 @@
 namespace tc::snappy_raw {
 /* The raw Snappy block a circuit.data stores after its version byte.  Only what
    the dependency scan needs: a bounded, total decoder with no encoder (the
-   fixtures have a literal-only encoder of their own, tests/*-fixture.cpp). */
+   fixtures have a literal-only encoder of their own). */
 inline bool varint(const unsigned char* data,size_t size,size_t& pos,uint64_t& value){
  uint64_t result=0;int shift=0;
  while(pos<size){
   const unsigned char byte=data[pos++];
+  if(shift==63 && byte>1)return false;
   result|=(uint64_t)(byte&0x7f)<<shift;
   if(!(byte&0x80)){value=result;return true;}
   shift+=7;
@@ -20,7 +21,7 @@ inline bool varint(const unsigned char* data,size_t size,size_t& pos,uint64_t& v
 /* limit caps the *decompressed* size: a circuit that claims to expand past it is
    refused rather than allocated (a save file is player-supplied data). */
 inline bool decode(const unsigned char* data,size_t size,size_t limit,
-                   std::vector<unsigned char>& out){
+                   std::vector<unsigned char>& out,bool requireExactBlock=false){
  size_t pos=0;uint64_t expected=0;
  if(!varint(data,size,pos,expected)||expected>limit)return false;
  out.clear();out.reserve((size_t)expected);
@@ -37,7 +38,7 @@ inline bool decode(const unsigned char* data,size_t size,size_t limit,
     length=0;for(size_t i=0;i<extra;++i)length|=(size_t)data[pos++]<<(8*i);
     length+=1;
    }
-   if(pos+length>size)return false;
+   if(length>size-pos||length>expected-out.size())return false;
    out.insert(out.end(),data+pos,data+pos+length);pos+=length;
    continue;
   }
@@ -57,6 +58,7 @@ inline bool decode(const unsigned char* data,size_t size,size_t limit,
    pos+=4;
   }
   if(!offset||offset>out.size())return false;
+  if(requireExactBlock&&length>expected-out.size())return false;
   const size_t start=out.size()-offset;
   /* Copies in chunks instead of byte by byte: the buffer was reserved to the
      declared length, so appending from inside it cannot reallocate, and a
@@ -72,6 +74,6 @@ inline bool decode(const unsigned char* data,size_t size,size_t limit,
    }
   }
  }
- return out.size()==(size_t)expected;
+ return out.size()==(size_t)expected&&(!requireExactBlock||pos==size);
 }
 }

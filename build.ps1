@@ -50,6 +50,7 @@ try {
   if ($LASTEXITCODE) { throw 'C compilation failed' }
  }
  $taskObjects = @('build\miniz.o','build\miniz_tdef.o','build\miniz_tinfl.o','build\miniz_zip.o')
+ $taskYaml = & .\tools\Build-LibYaml.ps1 -Compiler $taskCompiler -OutputDirectory (Join-Path $taskRoot 'build')
  $taskHooks=@()
  foreach($taskHook in @('buffer','hook','trampoline','hde/hde64')) {
   $taskObject='build\mh-'+($taskHook.Replace('/','-'))+'.o'
@@ -57,11 +58,11 @@ try {
   if($LASTEXITCODE){throw 'MinHook build failed'}
   $taskHooks+=$taskObject
  }
-& "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -Wno-cast-function-type -static -static-libgcc -static-libstdc++ -shared -Ivendor -Ivendor\minhook\include src\loader.cpp src\proxy.def @taskObjects @taskHooks -lbcrypt -lshell32 -lopengl32 -lole32 -lwindowscodecs -o dist\tc-loader.dll
+& "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -Wno-cast-function-type -static -static-libgcc -static-libstdc++ -shared -Ivendor -Ivendor\minhook\include src\loader.cpp src\proxy.def @taskObjects @taskYaml @taskHooks -lbcrypt -lshell32 -lopengl32 -lole32 -lwindowscodecs -o dist\tc-loader.dll
 if ($LASTEXITCODE) { throw 'Loader build failed' }
 # The same source built as the standalone pin-name patch: the same proxy exports
 # (it is still loaded as game_engine.dll) with none of the loader's mod handling.
-& "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -Wno-cast-function-type -Wno-unused-function -Wno-unused-variable -DTC_PIN_PATCH_ONLY -static -static-libgcc -static-libstdc++ -shared -Ivendor -Ivendor\minhook\include src\loader.cpp src\proxy.def @taskObjects @taskHooks -lbcrypt -lshell32 -lopengl32 -lole32 -lwindowscodecs -o build\pin-names-patch.dll
+& "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -Wno-cast-function-type -Wno-unused-function -Wno-unused-variable -DTC_PIN_PATCH_ONLY -static -static-libgcc -static-libstdc++ -shared -Ivendor -Ivendor\minhook\include src\loader.cpp src\proxy.def @taskObjects @taskYaml @taskHooks -lbcrypt -lshell32 -lopengl32 -lole32 -lwindowscodecs -o build\pin-names-patch.dll
 if ($LASTEXITCODE) { throw 'Pin name patch build failed' }
 New-Item -ItemType Directory -Force (Join-Path $taskRoot 'dist\pin-names-patch') | Out-Null
 Copy-Item build\pin-names-patch.dll (Join-Path $taskRoot 'dist\pin-names-patch\game_engine.dll') -Force
@@ -71,7 +72,7 @@ Copy-Item build\pin-names-patch.dll (Join-Path $taskRoot 'dist\pin-names-patch\g
  $taskPinNamesMod=Join-Path $taskRoot 'build\pin-names-mod-package'
  if(Test-Path -LiteralPath $taskPinNamesMod){Remove-Item -LiteralPath $taskPinNamesMod -Recurse -Force}
  New-Item -ItemType Directory -Force (Join-Path $taskPinNamesMod 'native') | Out-Null
- & "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -Wno-cast-function-type -Wno-unused-function -Wno-unused-variable -DTC_PIN_PATCH_ONLY -DTC_PIN_PATCH_PLUGIN -static -static-libgcc -static-libstdc++ -shared -Ivendor -Ivendor\minhook\include src\loader.cpp @taskObjects @taskHooks -lbcrypt -lshell32 -lopengl32 -lole32 -lwindowscodecs -o (Join-Path $taskPinNamesMod 'native\pin-names-patch.dll')
+ & "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -Wno-cast-function-type -Wno-unused-function -Wno-unused-variable -DTC_PIN_PATCH_ONLY -DTC_PIN_PATCH_PLUGIN -static -static-libgcc -static-libstdc++ -shared -Ivendor -Ivendor\minhook\include src\loader.cpp @taskObjects @taskYaml @taskHooks -lbcrypt -lshell32 -lopengl32 -lole32 -lwindowscodecs -o (Join-Path $taskPinNamesMod 'native\pin-names-patch.dll')
  if($LASTEXITCODE){throw 'Pin name patch mod build failed'}
  Copy-Item examples\pin-names-patch\mod.json $taskPinNamesMod -Force
  if(Test-Path dist\local.pin-names-patch.mod){Remove-Item -LiteralPath (Join-Path $taskRoot 'dist\local.pin-names-patch.mod')}
@@ -180,6 +181,13 @@ END
  Copy-Item examples\circuit-and\native\circuit-and.dll (Join-Path $taskCircuitAnd 'native') -Force
  if(Test-Path dist\example.circuit-and.mod){Remove-Item -LiteralPath (Join-Path $taskRoot 'dist\example.circuit-and.mod')}
  & .\tools\Pack-Mod.ps1 -Source $taskCircuitAnd -Output (Join-Path $taskRoot 'dist\example.circuit-and.mod')
+ $taskIndependentAnd=Join-Path $taskRoot 'build\independent-and-package'
+ New-Item -ItemType Directory -Force (Join-Path $taskIndependentAnd 'native') | Out-Null
+ & "$taskCompiler\g++.exe" -std=c++17 -O2 -static -shared -Isdk examples\independent-and\plugin.cpp -o (Join-Path $taskIndependentAnd 'native\independent-and.dll')
+ if($LASTEXITCODE){throw 'Independent AND example build failed'}
+ Copy-Item examples\independent-and\mod.json $taskIndependentAnd -Force
+ if(Test-Path dist\example.independent-and.mod){Remove-Item -LiteralPath (Join-Path $taskRoot 'dist\example.independent-and.mod')}
+ & .\tools\Pack-Mod.ps1 -Source $taskIndependentAnd -Output (Join-Path $taskRoot 'dist\example.independent-and.mod')
  New-Item -ItemType Directory -Force examples\custom-or\native | Out-Null
  & "$taskCompiler\g++.exe" -std=c++17 -O2 -static -shared -Isdk examples\custom-or\plugin.cpp -o examples\custom-or\native\custom-or.dll
  if($LASTEXITCODE){throw 'Custom OR example build failed'}
@@ -529,7 +537,7 @@ END
  '{"format":2,"id":"dev.sim-state","name":"Simulation state mapping probe","version":"0.1.0","capabilities":["log","symbol","hook","hook_chain"],"native":{"api":1,"entry":"native/sim-state.dll"}}' | Set-Content (Join-Path $taskSimState 'mod.json') -Encoding utf8
  if(Test-Path dist\dev.sim-state.mod){Remove-Item -LiteralPath (Join-Path $taskRoot 'dist\dev.sim-state.mod')}
  & .\tools\Pack-Mod.ps1 -Source $taskSimState -Output (Join-Path $taskRoot 'dist\dev.sim-state.mod')
- & "$taskCompiler\g++.exe" -std=c++17 -O2 -static -municode -Ivendor -Ivendor\minhook\include tests\native-host.cpp @taskObjects @taskHooks -lbcrypt -lopengl32 -lole32 -lwindowscodecs -o build\native-host.exe
+ & "$taskCompiler\g++.exe" -std=c++17 -O2 -static -municode -Ivendor -Ivendor\minhook\include tests\native-host.cpp @taskObjects @taskYaml @taskHooks -lbcrypt -lopengl32 -lole32 -lwindowscodecs -o build\native-host.exe
  if($LASTEXITCODE){throw 'Native host test build failed'}
  # Hook-chain probes: one source built into several packages that join the
  # loader's sim.do chain at different priorities, swallow the game's call, or
@@ -569,7 +577,7 @@ END
   & .\tools\Pack-Mod.ps1 -Source $taskProbeStage -Output $taskProbeMod
   Copy-Item (Join-Path $taskProbeStage 'native\hook-chain-probe.dll') (Join-Path $taskChainStage ($taskProbe.Dir+'.dll')) -Force
  }
- & "$taskCompiler\g++.exe" -std=c++17 -O2 -static -municode -Ivendor -Ivendor\minhook\include tests\hook-chain.cpp @taskObjects @taskHooks -lbcrypt -lopengl32 -lole32 -lwindowscodecs -o build\hook-chain-host.exe
+ & "$taskCompiler\g++.exe" -std=c++17 -O2 -static -municode -Ivendor -Ivendor\minhook\include tests\hook-chain.cpp @taskObjects @taskYaml @taskHooks -lbcrypt -lopengl32 -lole32 -lwindowscodecs -o build\hook-chain-host.exe
  if($LASTEXITCODE){throw 'Hook chain host test build failed'}
  # Why crash containment is not offered: the VEH + setjmp guard recovers in every
  # isolated shape, but not inside the loader.  This probe keeps that measurement
@@ -584,6 +592,14 @@ END
  if($LASTEXITCODE){throw 'Game model test build failed'}
  & .\build\game-model-test.exe
  if($LASTEXITCODE){throw 'Game model tests failed'}
+ & "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Werror -static tests\internal-type-identity.cpp -o build\internal-type-identity-test.exe
+ if($LASTEXITCODE){throw 'Internal type identity test build failed'}
+ & .\build\internal-type-identity-test.exe
+ if($LASTEXITCODE){throw 'Internal type identity test failed'}
+ & "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Werror -static tests\independent-dynamic-width.cpp -o build\independent-dynamic-width-test.exe
+ if($LASTEXITCODE){throw 'Independent dynamic width test build failed'}
+ & .\build\independent-dynamic-width-test.exe
+ if($LASTEXITCODE){throw 'Independent dynamic width test failed'}
  # The save redirect's decision table: a game build the loader cannot verify must
  # never stop the game from starting (see src/save_boot.hpp).
  & "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -static tests\save-boot.cpp -o build\save-boot-test.exe

@@ -125,14 +125,18 @@ function Read-TcModArchive {
       $taskSeen = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
       $taskNames = @()
       $taskManifestEntry = $null
+      $taskHasNative = $false
+      $taskHasComponents = $false
+      $taskHasResources = $false
       $taskExpectedTimestamp = Get-TcArchiveTimestamp
       foreach ($taskEntry in $taskArchive.Entries) {
         $taskName = [string]$taskEntry.FullName
         if (!(Test-TcSafeArchivePath $taskName)) { throw "Unsafe path in Mod archive: $taskName" }
         if (!$taskSeen.Add($taskName)) { throw "Duplicate path in Mod archive: $taskName" }
-        if ($taskName -ne 'mod.json' -and !$taskName.StartsWith('files/') -and !$taskName.StartsWith('native/')) {
-          throw "Unsupported top-level path in Mod archive: $taskName"
-        }
+        if ($taskName.StartsWith('files/', [StringComparison]::Ordinal)) { $taskHasResources = $true }
+        elseif ($taskName.StartsWith('native/', [StringComparison]::Ordinal)) { $taskHasNative = $true }
+        elseif ($taskName.StartsWith('components/', [StringComparison]::Ordinal)) { $taskHasComponents = $true }
+        elseif ($taskName -cne 'mod.json') { throw "Unsupported top-level path in Mod archive: $taskName" }
         if ($RequireDeterministic -and
             $taskEntry.LastWriteTime.ToString('yyyyMMddHHmmss') -ne $taskExpectedTimestamp.ToString('yyyyMMddHHmmss')) {
           throw "Non-deterministic timestamp in Mod archive: $taskName"
@@ -158,15 +162,28 @@ function Read-TcModArchive {
       if ($ExpectedId -and [string]$taskManifest.id -cne $ExpectedId) {
         throw "Mod id mismatch: expected '$ExpectedId', found '$($taskManifest.id)'"
       }
-      if ([int]$taskManifest.format -eq 2) {
-        if (!$taskManifest.native -or [int]$taskManifest.native.api -ne 1 -or ![string]$taskManifest.native.entry) {
-          throw 'Native Mod must declare native.api=1 and native.entry'
+      if ($taskHasComponents -and [int]$taskManifest.format -ne 2) {
+        throw 'Component files require Mod format 2'
+      }
+      $taskNativeManifest = $taskManifest.PSObject.Properties['native']
+      if ($taskHasNative -or $null -ne $taskNativeManifest) {
+        $taskNative = if ($taskNativeManifest) { $taskNativeManifest.Value }
+        if ([int]$taskManifest.format -ne 2 -or !$taskNative -or
+            !$taskNative.PSObject.Properties['api'] -or [int]$taskNative.api -ne 1 -or
+            !$taskNative.PSObject.Properties['entry'] -or ![string]$taskNative.entry) {
+          throw 'Native Mod must declare format 2, native.api=1 and native.entry'
         }
-        $taskNativeEntry = ([string]$taskManifest.native.entry).Replace('\', '/')
-        if (!(Test-TcSafeArchivePath $taskNativeEntry) -or !$taskNativeEntry.StartsWith('native/')) {
+        $taskNativeEntry = [string]$taskNative.entry
+        if (!(Test-TcSafeArchivePath $taskNativeEntry) -or
+            !$taskNativeEntry.StartsWith('native/', [StringComparison]::Ordinal) -or
+            [IO.Path]::GetExtension($taskNativeEntry) -ne '.dll') {
           throw "Unsafe native entry: $taskNativeEntry"
         }
-        if (!$taskSeen.Contains($taskNativeEntry)) { throw "Native entry is missing from package: $taskNativeEntry" }
+        if ($taskNames -cnotcontains $taskNativeEntry) { throw "Native entry is missing from package: $taskNativeEntry" }
+      }
+      if ([int]$taskManifest.format -eq 2 -and !$taskHasResources -and !$taskHasNative -and !$taskHasComponents -and
+          (!$taskManifest.PSObject.Properties['patches'] -or !$taskManifest.patches)) {
+        throw 'Package has no resource files, native entry or component files'
       }
       return [pscustomobject]@{
         Path = $taskPackage

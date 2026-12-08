@@ -62,6 +62,7 @@
       { "source": "vendor/LICENSE", "target": "licenses/MINIZ-LICENSE.txt" },
       { "source": "vendor/JSON-LICENSE", "target": "licenses/JSON-LICENSE.txt" },
       { "source": "vendor/minhook/LICENSE.txt", "target": "licenses/MINHOOK-LICENSE.txt" },
+      { "source": "vendor/libyaml/License", "target": "licenses/LIBYAML-LICENSE.txt" },
       { "source": "vendor/runtime-licenses/GCC-RUNTIME-EXCEPTION.txt", "target": "licenses/GCC-RUNTIME-EXCEPTION.txt" },
       { "source": "vendor/runtime-licenses/GPL-3.txt", "target": "licenses/GPL-3.txt" },
       { "source": "vendor/runtime-licenses/MINGW-RUNTIME.txt", "target": "licenses/MINGW-RUNTIME.txt" },

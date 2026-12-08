@@ -1,0 +1,12 @@
+var cells = array(<U8>, 8)
+
+def write_direct($target: Arr[U8], index: Int, value: U8) None {
+    var local_alias = target
+    local_alias[index] = value
+}
+
+write_direct($cells, 5, U8 0x8E)
+if cells[5] != U8 0x8E {
+    exit(46)
+}
+exit(0)

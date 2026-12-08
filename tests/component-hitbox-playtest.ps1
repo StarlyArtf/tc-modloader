@@ -5,13 +5,15 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests/component-hitbox-playtest.ps1
 param(
+  [string]$GameSource,
   [int]$Seconds = 120,
   [int]$ShotDelay = 30000,
+  [switch]$WaitForScreenshot,
   [switch]$KeepRunning
 )
 $ErrorActionPreference='Stop'
 $taskRepo=Split-Path $PSScriptRoot
-$taskGame=Split-Path $taskRepo
+$taskGame=if($GameSource){$GameSource}else{Split-Path $taskRepo}
 $taskCompiler=if($env:TC_MINGW_BIN){$env:TC_MINGW_BIN}else{'C:\msys64\ucrt64\bin'}
 $taskSandbox=Join-Path $taskRepo 'build\hitbox-sandbox'
 $taskRoot=Join-Path $taskSandbox 'game'
@@ -62,7 +64,8 @@ try {
     do {
         Start-Sleep -Milliseconds 500
         $taskText=if(Test-Path -LiteralPath $taskLog){Get-Content -LiteralPath $taskLog -Raw}else{''}
-        if($taskText -match 'hitbox: scan finished' -or
+        if($taskText -match 'Captured frame screenshot' -or
+           (!$WaitForScreenshot -and $taskText -match 'hitbox: scan finished') -or
            $taskText -match 'Plugin callback threw|Native failed' -or
            $taskProcess.HasExited){break}
     }while((Get-Date)-lt $taskDeadline)
@@ -77,13 +80,16 @@ try {
 if(!(Test-Path -LiteralPath $taskLog)){throw 'No loader log: the game did not start'}
 Get-Content -LiteralPath $taskLog | Select-String 'hitbox:|ENTER-BOARD' | ForEach-Object { $_.Line }
 $taskText=Get-Content -LiteralPath $taskLog -Raw
-foreach($taskExpected in @(
-    'hitbox: hit-default offset=\(1,0\).*selected=0',
-    'hitbox: hit-default offset=\(2,0\).*selected=1',
-    'hitbox: hit-expanded offset=\(1,0\).*selected=0',
-    'hitbox: hit-expanded offset=\(2,0\).*selected=1',
-    'hitbox: scan finished')){
-    if($taskText -notmatch $taskExpected){throw "Missing hit-area evidence: $taskExpected"}
+$taskPlaceOnly=$env:TC_HITBOX_SCAN -eq 'none'
+if(!$taskPlaceOnly){
+    foreach($taskExpected in @(
+        'hitbox: hit-default offset=\(1,0\).*selected=0',
+        'hitbox: hit-default offset=\(2,0\).*selected=1',
+        'hitbox: hit-expanded offset=\(1,0\).*selected=0',
+        'hitbox: hit-expanded offset=\(2,0\).*selected=1',
+        'hitbox: scan finished')){
+        if($taskText -notmatch $taskExpected){throw "Missing hit-area evidence: $taskExpected"}
+    }
 }
 if(Test-Path -LiteralPath $taskShot){
     Add-Type -AssemblyName System.Drawing
@@ -94,4 +100,8 @@ if(Test-Path -LiteralPath $taskShot){
     "Screenshot: $taskPng"
 }
 "Sandbox: $taskSandbox"
-"PASS component footprint is independent from pointer hit testing"
+if($taskPlaceOnly){
+    "PASS built-in kind appearance screenshot"
+}else{
+    "PASS component footprint is independent from pointer hit testing"
+}
