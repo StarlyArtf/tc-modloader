@@ -1,6 +1,6 @@
 # simcore —— 沙盒独立仿真内核
 
-[docs/PLAN-sandbox-simulator.md](../docs/PLAN-sandbox-simulator.md) 的 S1 内核实现。
+[docs/archive/PLAN-sandbox-simulator.md](../docs/archive/PLAN-sandbox-simulator.md) 的 S1 内核实现。
 纯 C++17，**零游戏依赖**：可以在游戏外编译、运行、出波形，因此"我们的仿真器对不对"
 可以交给外部裁判（Icarus Verilog）而不是自证。
 
@@ -107,8 +107,8 @@ pacman -S --needed mingw-w64-ucrt-x86_64-iverilog   # MSYS2 UCRT64
 - **还没有的 22 个 kind**（哨兵宽度、状态件的字段语义、译码器、几个探针、`0x6a` 的宽度
   来源）与每个缺的那一个数，列在
   [../docs/research/simcore-kind-coverage.md](../docs/research/simcore-kind-coverage.md)；
-  现状可用 `python tools/kind-coverage.py` 重新点数，游戏自己怎么接这些元件可以用
-  `python tools/netlist-view.py <关卡电路>` 直接看。- 字宽 Mux 的引脚顺序与宽度都取自游戏自己的原型表（`0x2a name="Mux" in0=(-1,-1,w1)
+  现状可用 `python tools/circuit/kind-coverage.py` 重新点数，游戏自己怎么接这些元件可以用
+  `python tools/circuit/netlist-view.py <关卡电路>` 直接看。- 字宽 Mux 的引脚顺序与宽度都取自游戏自己的原型表（`0x2a name="Mux" in0=(-1,-1,w1)
   in1=(-1,0,wauto) in2=(-1,1,wauto) out0=(2,0,wauto)`，`build/kinds.txt`）：**选通脚恒为一位**，
   两条数据脚取记录 `+0xe0` 里游戏算好的宽度（玩家真机记录上是 32），记录里没有才退回
   "数据引脚上最宽的那根导线"。真相见 `simcore/view/data/mux.txt`（真机记录的固化）与

@@ -1,4 +1,4 @@
-# The sandbox simulator in a real session (docs/PLAN-sandbox-simulator.md, S2).
+# The sandbox simulator in a real session (docs/archive/PLAN-sandbox-simulator.md, S2).
 #
 # The enter-board driver opens the real sandbox with an AND board injected into
 # its saved architecture, and dev.sandbox-sim binds a netlist to that board and

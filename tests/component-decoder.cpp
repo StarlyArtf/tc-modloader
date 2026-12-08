@@ -2,7 +2,7 @@
    built from the game's own parts (examples/composite-decoder/decoder.hpp).
 
    **Work in progress, and both halves are open.**  Two things came out of the
-   2026-09-29 measurement (docs/HANDOFF-component-m4.md section 5.1):
+   2026-09-29 measurement (docs/archive/HANDOFF-component-m4.md section 5.1):
 
      * the layout refusal this case used to print is the *builder's* rule being
        stricter than the game: a wire here has two endpoints, an endpoint placed

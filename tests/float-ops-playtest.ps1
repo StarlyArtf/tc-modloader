@@ -5,7 +5,7 @@ param(
   [switch]$KeepRunning
 )
 
-# M2 true-game closure (docs/PLAN-float-components.md, sections 6.1, 7 and 10.2).
+# M2 true-game closure (docs/archive/PLAN-float-components.md, sections 6.1, 7 and 10.2).
 #
 # The board is two FP32 Constants feeding an FP32 Add whose R[32] drives an FP32
 # Display.  Everything the case needs goes through paths the shipped Mod uses:

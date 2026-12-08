@@ -1,7 +1,7 @@
 #pragma once
 /* Where the installer looks for Turing Complete.
 
-   docs/PLAN-installer-ui.md §5: explicit command line first, then Steam's
+   docs/archive/PLAN-installer-ui.md §5: explicit command line first, then Steam's
    current and extra libraries, then whatever the player added in this run,
    merged in that order, normalized and de-duplicated case-insensitively.  A
    Steam that cannot be read is not an installer error - it just means the

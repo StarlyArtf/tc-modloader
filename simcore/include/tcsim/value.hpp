@@ -1,5 +1,5 @@
 #pragma once
-/* L0 of the sandbox simulator (docs/PLAN-sandbox-simulator.md section 4.1):
+/* L0 of the sandbox simulator (docs/archive/PLAN-sandbox-simulator.md section 4.1):
    four-state logic values with drive strength, and the resolution table that
    turns several drivers on one net into one value per bit.
 

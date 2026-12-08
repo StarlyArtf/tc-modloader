@@ -1,4 +1,4 @@
-/* The offline gate for simcore (docs/PLAN-sandbox-simulator.md section 7, S1).
+/* The offline gate for simcore (docs/archive/PLAN-sandbox-simulator.md section 7, S1).
 
    Everything here runs without the game, and it is deliberately not the last
    word: `--emit-verilog` writes the same circuits out for
@@ -1185,7 +1185,7 @@ void testWordSplitter() {
    hand and checks the register holds, the delay line stores, and the counter
    counts and resets. */
 /* The two families the prototype table sizes with a sentinel.  Both numbers
-   were measured on the player's own board (tools/kind-wire-widths.py,
+   were measured on the player's own board (tools/circuit/kind-wire-widths.py,
    2026-09-30):
        kind 0x2F Splitter   at 138,-2  in0 64 bits -> out0 32, out1 32
        kind 0x30 Word Maker at -10,37  in0 8, in1 8 -> out0 16

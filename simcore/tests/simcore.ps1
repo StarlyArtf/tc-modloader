@@ -1,4 +1,4 @@
-# The offline half of the sandbox simulator work (docs/PLAN-sandbox-simulator.md
+# The offline half of the sandbox simulator work (docs/archive/PLAN-sandbox-simulator.md
 # section 7, S1): simcore is C++ with no game dependency, so its unit tests are
 # a plain compile-and-run.  This is the `ctest` the plan asks for - the
 # repository has no CMake, and every other offline test here is a PowerShell

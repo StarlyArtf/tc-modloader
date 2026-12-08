@@ -440,5 +440,5 @@ objdump -p "tc_game_engine.dll" | rg "igHexEditor"
 | [board-object-fields.md](board-object-fields.md) | 元件记录 `0x238` 步长与字段语义（本文用到 `+0x1e0`、`+0x80`） |
 | [../reference/symbols.md](../reference/symbols.md) | 别名表与钩子链；`ui.invisibleButton` 是"解析引擎导入桩"的先例 |
 | [../sdk/simulation.md](../sdk/simulation.md) | 现有仿真/状态读取能力 |
-| [../HANDOFF-punch-tape-runtime-constants.md](../HANDOFF-punch-tape-runtime-constants.md) | 打孔纸带那条线（本文的打孔卡是它的原版对照） |
+| [../HANDOFF-punch-tape-runtime-constants.md](../archive/HANDOFF-punch-tape-runtime-constants.md) | 打孔纸带那条线（本文的打孔卡是它的原版对照） |
 | [word-watchee-64.md](word-watchee-64.md) | 同一构建上的"读渲染参数并打内存补丁"的完整方法论样本 |

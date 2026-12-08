@@ -1,7 +1,7 @@
 #pragma once
 /* The installer's file work: inspect (read-only), install and uninstall.
 
-   docs/PLAN-installer-ui.md §5 and §6: this layer owns every decision that can
+   docs/archive/PLAN-installer-ui.md §5 and §6: this layer owns every decision that can
    change the game directory and never shows a dialog of its own.  It returns a
    SetupResult so the caller can pick words for a window, a log line or an exit
    code, and the caller cannot weaken the checks: install() re-reads the EXE,

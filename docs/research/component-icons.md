@@ -72,7 +72,7 @@ kind=0x4f Input Pin     <circle cx="-10" cy="0" r="60" class="component" />
 ```
 
 给本 Mod 的 FP32 Constant 加上一段特征 SVG（`rect` + `circle`）后重跑同样的用例：元件栏区域与
-不加的版本**同样 0 像素差异**。这与 `docs/PLAN-custom-components.md` 早先记下的
+不加的版本**同样 0 像素差异**。这与 `docs/archive/PLAN-custom-components.md` 早先记下的
 "`shape_svg` 无影响"一致——**游戏不为自定义原型使用 `shape_svg`**，它只影响内置元件。
 
 ## 4. 结论：要接管只能挂渲染，不能只给数据

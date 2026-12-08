@@ -237,7 +237,7 @@ v13/v14 的组件公共字段基本一致，差异在于 v14 在组件 `bits` �
 解释时，已有多组引脚端点和现有电路连通性一致。组件坐标是原理图网格坐标，
 不是渲染像素。
 
-新增 `tools/circuit_format.py` 作为只读／可写研究工具。它依赖
+新增 `tools/circuit/circuit_format.py` 作为只读／可写研究工具。它依赖
 `python -m pip install python-snappy`，只用于开发和 fixture 生成，不是玩家运行时
 依赖。测试路径不依赖 Python：`tests/and-component-fixture.cpp` 自带只写 literal
 块的 Snappy 生成器，`tests/and-component-probe.cpp` 在隔离游戏中验证导入结果。
@@ -455,8 +455,18 @@ kind、名称、输入/输出引脚数与引脚偏移。完整表在 `build/kind
 
 ## 12. 第 7 步起点：代码生成分派表（2026-09-16）
 
-`add_circuit_code` 按 kind 查的跳转表位于 `.rdata` VA `0x140534a60`（256 个
-int32 相对偏移）。实测统计：**256 个 kind 映射到 173 个不同处理分支**。
+`add_circuit_code` 按 kind 查的跳转表位于 `.rdata` VA `0x140534a60`，表项是
+相对表起点的有符号 32 位偏移。对原版类型编号 `0x00..0x7c` 解码，共得到
+**86 个不同目标地址**。
+
+2026-11-30 复核同一 SHA-256 的原版 EXE：按一字节索引的取值范围强读 256 项
+会读到相邻数据。把 `0x7d` 当索引，算出的目标 `0x14025599e` 已落入
+`generate_source`，而 `0xff` 算出的目标 `0x1adb2b6c5` 在 `.text` 之外。
+此前的 173 个目标统计包含这些相邻数据。
+
+同一构建的 v16 存档读取器在 `0x1400e126a` 比较 16 位 kind 和 `0x7d`，
+随后在 `0x1400e1272` 用 `cmovae` 将大于等于 `0x7d` 的值归零。
+第一个扩展编号 `0x7d` 因此需要单独处理存档读入和代码生成分派。
 
 | kind | 含义 | 代码生成分支 |
 |---|---|---|

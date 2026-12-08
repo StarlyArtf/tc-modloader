@@ -1,0 +1,36 @@
+﻿{
+  "id": "2026-11-30-offline-tc-verilog-design",
+  "date": "2026-11-30",
+  "time": "13:33:59",
+  "seq": 1,
+  "version": "unreleased",
+  "title": "记录 TC-Verilog 离线打包设计",
+  "category": "docs",
+  "status": "draft",
+  "summary": "设计用离线编译器生成可随普通 Mod 包分发的元件产物。",
+  "problem_before": "离线编译的产物格式、作者流程和加载端职责需要形成共同约定。",
+  "solution": "记录作者编译、打包与玩家使用流程，定义产物、首版语义和验收范围。",
+  "reason": "使编译责任与加载职责能分别检验。",
+  "files_affected": [
+    "docs/superpowers/specs/2026-11-30-tc-verilog-offline-components-design.md"
+  ],
+  "user_impact": "设计为 Mod 作者提供离线制作和分发元件的目标流程。",
+  "tech_impact": "约定离线编译器与加载器之间的产物边界。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对设计文档提交。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [
+    "记录范围为设计方案。"
+  ],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "5a45cbc"
+  ],
+  "next_steps": [],
+  "components": [
+    "tc-verilog"
+  ]
+}

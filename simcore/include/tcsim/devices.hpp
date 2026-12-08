@@ -1,5 +1,5 @@
 #pragma once
-/* L3's behavior half (docs/PLAN-sandbox-simulator.md section 4.5): the device
+/* L3's behavior half (docs/archive/PLAN-sandbox-simulator.md section 4.5): the device
    library.  Behavior and timing are separate on purpose - a device knows what
    it computes, its arcs know how long it takes - so a timing library can be
    swapped underneath without touching a truth table.
@@ -990,7 +990,7 @@ inline const DeviceSpec& deviceIndexer(int32_t index, uint16_t width, ArcDelay d
    assumed: over the 217 readable circuits under `campaign/`, every one of the
    90 Output Pins has its `in0` wired and its `out0` unwired, and every one of
    the 74 Input Pins has its `in0` unwired and its `out0` wired
-   (`python tools/netlist-view.py --scan --kinds 0x4f 0x51`).  Their pin offsets
+   (`python tools/circuit/netlist-view.py --scan --kinds 0x4f 0x51`).  Their pin offsets
    are the prototype table's own: the Input Pin's output sits at `(3,0)` and its
    input at `(0,0)` - the component's own cell, i.e. the boundary where the
    outside value arrives; the Output Pin's input is at `(-3,0)` and its output at

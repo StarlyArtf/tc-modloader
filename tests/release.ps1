@@ -53,7 +53,7 @@ try {
   # A source release must carry the inputs needed by build.ps1, including the
   # simulator headers/viewer and the installer's icon, rather than depending on
   # files that only exist in the developer's checkout.
-  foreach ($taskRequiredTree in @('simcore', 'assets')) {
+  foreach ($taskRequiredTree in @('simcore', 'assets', 'examples')) {
     if (@($taskReleaseManifest.sourceArchive.trees) -notcontains $taskRequiredTree) {
       throw "Source release is missing a build input tree: $taskRequiredTree"
     }
@@ -61,6 +61,12 @@ try {
   foreach ($taskRequiredFile in @('build-text-box.ps1', 'build-wire-palette.ps1')) {
     if (@($taskReleaseManifest.sourceArchive.files) -notcontains $taskRequiredFile) {
       throw "Source release is missing an example build script: $taskRequiredFile"
+    }
+  }
+  foreach ($taskExample in @('text-box', 'wire-palette')) {
+    $taskBuildScript = "examples/$taskExample/build.ps1"
+    if (!(Test-Path -LiteralPath (Join-Path $taskRepo $taskBuildScript) -PathType Leaf)) {
+      throw "Missing example build script: $taskBuildScript"
     }
   }
   $taskTargets = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)

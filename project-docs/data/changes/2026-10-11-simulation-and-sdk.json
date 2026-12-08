@@ -1,0 +1,41 @@
+﻿{
+  "id": "2026-10-11-simulation-and-sdk",
+  "date": "2026-10-11",
+  "time": "13:55:19",
+  "seq": 1,
+  "version": "v0.8.5",
+  "title": "内置仿真加速并扩展元件 SDK",
+  "category": "feat",
+  "status": "released",
+  "summary": "0.8.5 默认启用原版仿真的 JIT 优化，同时更新元件接口和单窗口安装器。",
+  "problem_before": "仿真热路径有冗余操作，元件作者需要更完整的编辑、组合和设置接口。",
+  "solution": "优化生成程序与采集热路径，扩展 TC-Verilog 组合路径及版本化 SDK，并修复原版 Keyboard 输出。",
+  "reason": "改善原版电路运行效率，扩大原生元件的表达范围。",
+  "files_affected": [
+    "VERSION",
+    "src/simulation_jit.hpp",
+    "src/keyboard_fix.hpp",
+    "sdk/tc_verilog.cpp",
+    "docs/releases/0.8.5.md"
+  ],
+  "user_impact": "升级后原版电路可使用默认启用的优化。",
+  "tech_impact": "符合条件的组合核可直接生成游戏 JIT 表达式。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对版本提交、VERSION 和 0.8.5 版本说明。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [
+    "实际仿真速度随电路、机器与运行负载变化。"
+  ],
+  "breaking_changes": [],
+  "migration_notes": "按版本说明使用安装器升级。",
+  "commits": [
+    "df28257"
+  ],
+  "next_steps": [],
+  "components": [
+    "simulation",
+    "sdk"
+  ]
+}

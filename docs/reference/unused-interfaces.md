@@ -92,7 +92,7 @@
 
 **接回来要改什么**：给某个示例（比如 `examples/float-ops` 里那些"用原版节点拼"的候选，或者一个
 新的 `examples/composite-*`）加一段 `begin/node/connect/commit`；有状态零件要连线进网表还得先等
-builder 收下它们的实测输入位置（见 [../HANDOFF-component-m4.md](../HANDOFF-component-m4.md) §5）。
+builder 收下它们的实测输入位置（见 [../HANDOFF-component-m4.md](../archive/HANDOFF-component-m4.md) §5）。
 
 ## 附：当前没有任何脚本使用、只在人工诊断时开的开关
 

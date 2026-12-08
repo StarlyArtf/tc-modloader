@@ -1,5 +1,5 @@
 #pragma once
-/* L2 of the sandbox simulator (docs/PLAN-sandbox-simulator.md section 4.3):
+/* L2 of the sandbox simulator (docs/archive/PLAN-sandbox-simulator.md section 4.3):
    a layered event queue ordered by (time, layer, sequence), fed by a time wheel
    with an overflow heap for anything past the wheel's horizon.
 

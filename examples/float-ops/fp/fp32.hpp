@@ -2,7 +2,7 @@
 
    Values cross this boundary as raw 32-bit patterns only - never as a host
    `float`, and never as anything the game has to know about.  That keeps the
-   semantics exactly the ones docs/PLAN-float-components.md fixes: rounding is
+   semantics exactly the ones docs/archive/PLAN-float-components.md fixes: rounding is
    chosen per call, the five exception flags are returned per call, and NaN
    results are canonical.
 

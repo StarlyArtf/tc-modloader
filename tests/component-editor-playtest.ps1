@@ -37,7 +37,7 @@ param(
 #
 # The row-driving stage (select the instance, click a row, type, commit) needs a
 # driver Mod that sends real mouse and keyboard input to the host's window; see
-# docs/HANDOFF-component-editor.md for the plan and the assertions it must make.
+# docs/archive/HANDOFF-component-editor.md for the plan and the assertions it must make.
 # Until it runs, docs/verification.md keeps this capability marked unverified.
 #
 #   rows - runs tests/component-editor-driver.cpp, which enters a level, places

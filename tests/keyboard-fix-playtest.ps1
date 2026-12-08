@@ -1,6 +1,6 @@
 # Real-machine check for the built-in Keyboard rewrite (src/keyboard_fix.hpp).
 #
-# A board carrying one Keyboard (tools/kind-fixture.py 0x5d) is loaded as the
+# A board carrying one Keyboard (tools/circuit/kind-fixture.py 0x5d) is loaded as the
 # sandbox level's board; dev.keyboard-fix-driver pushes a key-down and a key-up
 # into the component's ring buffer, steps the simulation and reads the output
 # slots back out of the game's own state array.
@@ -34,7 +34,7 @@ if (!(Test-Path -LiteralPath (Join-Path $taskRepo 'build\kinds.txt'))) {
   & (Join-Path $PSScriptRoot 'kind-list-playtest.ps1')
   if ($LASTEXITCODE) { throw 'The keyboard prototype dump could not be written' }
 }
-& python (Join-Path $taskRepo 'tools\kind-fixture.py') --out $taskCircuit 0x5d
+& python (Join-Path $taskRepo 'tools\circuit\kind-fixture.py') --out $taskCircuit 0x5d
 if ($LASTEXITCODE) { throw 'The keyboard fixture could not be written' }
 foreach ($taskRequired in @((Join-Path $taskRepo 'dist\dev.enter-board.mod'),
                             (Join-Path $taskRepo 'dist\dev.keyboard-fix-driver.mod'),
@@ -46,7 +46,7 @@ foreach ($taskRequired in @((Join-Path $taskRepo 'dist\dev.enter-board.mod'),
 }
 if (!(Test-Path -LiteralPath (Join-Path $taskRepo 'build\kind-fixture-kbd\make.txt'))) {
   # Record how the board under test was produced, so a rerun is reproducible.
-  @('python tools/kind-fixture.py --out build/kind-fixture-kbd/circuit.data 0x5d') |
+  @('python tools/circuit/kind-fixture.py --out build/kind-fixture-kbd/circuit.data 0x5d') |
     Set-Content -LiteralPath (Join-Path $taskRepo 'build\kind-fixture-kbd\make.txt') -Encoding ascii
 }
 

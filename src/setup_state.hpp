@@ -2,7 +2,7 @@
 /* The installer's state model, kept free of Windows and of the file system so
    that tests/setup-state.cpp can pin the whole matrix offline.
 
-   docs/PLAN-installer-ui.md §4: the window never guesses a button from "does
+   docs/archive/PLAN-installer-ui.md §4: the window never guesses a button from "does
    this file exist"; every location is reduced to an InstallationSnapshot and a
    pure rule turns that snapshot into the one main action, the one contextual
    secondary action and the `更多操作` menu.  A wrong rule is then a failing

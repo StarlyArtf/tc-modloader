@@ -1,0 +1,42 @@
+﻿{
+  "latest": "v0.8.5",
+  "releases": [
+    {
+      "version": "v0.8.5",
+      "date": "2026-10-11",
+      "status": "released",
+      "notes": "日期采用 docs/changelog.md 标注的版本日期。内置仿真加速、扩展 SDK、修复 Keyboard 并更新安装器。相关分支于 2026-11-04 合入主线。",
+      "changes": [
+        "2026-10-11-simulation-and-sdk",
+        "2026-11-04-native-scheduling"
+      ]
+    },
+    {
+      "version": "v0.8.0",
+      "date": "2026-09-27",
+      "status": "released",
+      "notes": "加入存档管理、Mod 依赖报告和兼容构建失配时的启动回退。",
+      "changes": [
+        "2026-09-27-save-management"
+      ]
+    },
+    {
+      "version": "v0.6.0",
+      "date": "2026-09-20",
+      "status": "released",
+      "notes": "主线发布提交记录了符号画像、钩子链、事件总线、Board 句柄和原生 UI。",
+      "changes": [
+        "2026-09-20-sdk-host-foundation"
+      ]
+    },
+    {
+      "version": "v0.3.0",
+      "date": "2026-09-16",
+      "status": "released",
+      "notes": "日期采用首次源码导入提交的时间。本地 v0.3.0 标签指向该提交。",
+      "changes": [
+        "2026-09-16-initial-import"
+      ]
+    }
+  ]
+}

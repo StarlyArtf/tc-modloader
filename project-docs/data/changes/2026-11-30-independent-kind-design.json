@@ -1,0 +1,36 @@
+﻿{
+  "id": "2026-11-30-independent-kind-design",
+  "date": "2026-11-30",
+  "time": "17:06:57",
+  "seq": 2,
+  "version": "unreleased",
+  "title": "记录独立 Mod 元件 kind 设计",
+  "category": "docs",
+  "status": "draft",
+  "summary": "定义独立 kind 的目标、持久身份和分阶段验收。",
+  "problem_before": "现有元件路径需要扩展以支持独立的 Mod 元件类型身份。",
+  "solution": "记录兼容要求及从原版交互到 SDK 消费者的阶段计划。",
+  "reason": "为棋盘选择、持久化和仿真验证提供共同的设计依据。",
+  "files_affected": [
+    "docs/superpowers/specs/2026-11-30-independent-mod-kinds-design.md"
+  ],
+  "user_impact": "预期让 Mod 元件以独立类型参与原版棋盘交互。",
+  "tech_impact": "涉及类型身份、存档和原生仿真边界。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对设计文档和其 Git 提交。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [
+    "各阶段实际覆盖范围以真机证据为准。"
+  ],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "edee634"
+  ],
+  "next_steps": [],
+  "components": [
+    "native-components"
+  ]
+}

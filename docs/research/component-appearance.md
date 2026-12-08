@@ -204,7 +204,7 @@ group histogram     : word 72, bit 26, immutable 3
 
 日期：2026-09-22。触发者：`examples/text-box`（板上文本框元件）。它需要三件今天做不到的事：
 **整个框可拖动**、**看不到游戏自己画的东西**、**大小由自己声明**。本文记录为回答这三件事做的
-测量，以及由此定下的接口要求（计划落在 [PLAN-custom-components.md](../PLAN-custom-components.md)
+测量，以及由此定下的接口要求（计划落在 [PLAN-custom-components.md](../archive/PLAN-custom-components.md)
 阶段 5/6）。工具：`tests/component-appearance-probe.cpp` +
 `tests/component-appearance-playtest.ps1`（真机、沙箱、可选的原型手术开关）。
 

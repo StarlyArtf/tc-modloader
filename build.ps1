@@ -124,7 +124,7 @@ END
  [IO.File]::WriteAllText((Join-Path $taskRoot 'build\setup-version.rc'), $taskVersionResource, (New-Object System.Text.UTF8Encoding($true)))
  & "$taskCompiler\windres.exe" -Ibuild -Isrc src\setup_resources.rc -O coff -o build\setup-resource.o
  if ($LASTEXITCODE) { throw 'Resource build failed' }
- # The installer is split along the boundaries docs/PLAN-installer-ui.md §6
+ # The installer is split along the boundaries docs/archive/PLAN-installer-ui.md §6
  # asks for: file work, discovery, state rules, window and entry point.
  & "$taskCompiler\g++.exe" -std=c++17 -O2 -Wall -Wextra -Wno-misleading-indentation -static -municode -mwindows -Ivendor src\setup.cpp src\setup_core.cpp src\setup_discovery.cpp src\setup_state.cpp src\setup_window.cpp build\setup-resource.o @taskObjects -lbcrypt -lcomdlg32 -lshell32 -ladvapi32 -o dist\TCModLoader-Setup.exe
  if ($LASTEXITCODE) { throw 'Installer build failed' }
@@ -153,7 +153,7 @@ END
  Copy-Item examples\mod-inspector\native\mod-inspector.dll (Join-Path $taskInspector 'native') -Force
  if(Test-Path dist\tcmod.mod-inspector.mod){Remove-Item -LiteralPath (Join-Path $taskRoot 'dist\tcmod.mod-inspector.mod')}
  & .\tools\Pack-Mod.ps1 -Source $taskInspector -Output (Join-Path $taskRoot 'dist\tcmod.mod-inspector.mod')
- # The sandbox simulator (docs/PLAN-sandbox-simulator.md, S2): the loader's own
+ # The sandbox simulator (docs/archive/PLAN-sandbox-simulator.md, S2): the loader's own
  # engine drives the board, so the package carries the simcore headers it was
  # built against.
  $taskSandboxSim=Join-Path $taskRoot 'build\sandbox-sim-package'

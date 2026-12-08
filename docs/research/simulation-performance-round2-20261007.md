@@ -39,6 +39,6 @@
 
 下一步应针对原版元件的 JIT 代码生成，检查重复位宽转换、总线临时值的存活范围和寄存器分配。大范围把 var 改为 let 的方案已有反例，不能作为通用优化。改变转换或求值位置前，需要证明反馈电路、同周期多驱动总线、在线输入和内存读取语义保持一致，并逐周期对比真实原版 CPU 的状态。
 
-本轮保留的工具改动：`repro-user-board.ps1` 增加 `-BenchmarkOnce` 与 `-JitDump` 并恢复相关环境变量；状态与波形 playtest 增加 `-Loader`，方便直接测试候选而无需覆盖 dist。热路径与波形单元测试重新执行通过，相关文件的 diff 空白检查通过。仓库整体 diff 检查仍存在无关的 `docs/PLAN-float-components.md:3` 尾随空格；没有修改该已有文件。
+本轮保留的工具改动：`repro-user-board.ps1` 增加 `-BenchmarkOnce` 与 `-JitDump` 并恢复相关环境变量；状态与波形 playtest 增加 `-Loader`，方便直接测试候选而无需覆盖 dist。热路径与波形单元测试重新执行通过，相关文件的 diff 空白检查通过。仓库整体 diff 检查仍存在无关的 `docs/archive/PLAN-float-components.md:3` 尾随空格；没有修改该已有文件。
 
 诊断工具经独立代码审阅。审阅指出异常退出时测试进程可能留在后台，已将进程关闭移到 finally，同时用内层 finally 保证环境恢复。最后的版本检查和 JIT 捕获实测位于 `build/repro-fce598d26e2a40dd8cc2a5677fc8a7a8`；成功捕获同长度机器码，探针加载成功，隔离测试进程已退出。Windows 采样记录也已停止。

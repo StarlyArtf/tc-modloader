@@ -1648,7 +1648,7 @@ rows=… scrollmax=…`，滚动是否真的可用由它断言。
 （`rows=32 scrollmax=458`，第一行照样点得动）。每条都由元件自己的 `on_config_changed` 报出。
 用例：`tests/component-editor-playtest.ps1`（注册）与 `-Stage rows`（四个控件形状 + `-Type long`
 滚动），见 [verification.md](../verification.md)；踩过的坑与驱动做法见
-[HANDOFF-component-editor.md](../HANDOFF-component-editor.md) §5。
+[HANDOFF-component-editor.md](../archive/HANDOFF-component-editor.md) §5。
 
 ### V3：下拉、颜色、自定义行、校验与编辑事务
 

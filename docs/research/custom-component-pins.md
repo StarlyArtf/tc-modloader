@@ -2,9 +2,9 @@
 
 更新时间：2026-09-22
 
-计划出处：[PLAN-custom-components.md](../PLAN-custom-components.md) 阶段 1；上一份交接把它列为
+计划出处：[PLAN-custom-components.md](../archive/PLAN-custom-components.md) 阶段 1；上一份交接把它列为
 "必须先有答案或明确标记不可用"的三个待解问题之首
-（[HANDOFF-component-registry.md](../HANDOFF-component-registry.md)）：**N=0（纯源）时谁触发
+（[HANDOFF-component-registry.md](../archive/HANDOFF-component-registry.md)）：**N=0（纯源）时谁触发
 驱动门？M=0（纯汇）时谁来调用回调？** 本文只记录这一轮的测量与由它得出的设计结论；
 `>8 脚` 与 `>64 位` 仍是待解问题。
 

@@ -1,4 +1,4 @@
-# True-game case for the width cut (docs/PLAN-float-components.md, section
+# True-game case for the width cut (docs/archive/PLAN-float-components.md, section
 # 6.4.1): the same Constant -> Add -> Display chain built three times, once in
 # binary16, once in binary32 and once in binary64, in the shipped package and
 # the real game.

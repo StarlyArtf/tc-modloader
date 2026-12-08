@@ -482,7 +482,7 @@ void testBusFanOut() {
    wires of different nets may do to each other.  The game's rule is that a wire
    has two endpoints and only a shared endpoint joins two nets, so a crossing is
    legal and everything that would join them by accident is not
-   (docs/HANDOFF-component-m4.md 5.1 has the measurement). */
+   (docs/archive/HANDOFF-component-m4.md 5.1 has the measurement). */
 void testRoutingRule() {
     using namespace tc::component_netlist;
     const std::vector<Point> horizontal{Point{-10, 0}, Point{10, 0}};

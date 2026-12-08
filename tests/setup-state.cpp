@@ -1,6 +1,6 @@
 /* The installer's state machine, pinned.
 
-   docs/PLAN-installer-ui.md §4 and §10: the window must never derive a button
+   docs/archive/PLAN-installer-ui.md §4 and §10: the window must never derive a button
    from "does this file exist" by itself.  Every location becomes an
    InstallationSnapshot, and one pure rule turns it into the main action.  This
    test walks the whole matrix - including the states where a plausible-looking

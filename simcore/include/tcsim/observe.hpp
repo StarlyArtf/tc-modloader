@@ -1,5 +1,5 @@
 #pragma once
-/* L5 of the sandbox simulator (docs/PLAN-sandbox-simulator.md section 4.7):
+/* L5 of the sandbox simulator (docs/archive/PLAN-sandbox-simulator.md section 4.7):
    per-event observation.  Two shapes of the same data:
 
      - a canonical text event list, which is what the iverilog cross-check

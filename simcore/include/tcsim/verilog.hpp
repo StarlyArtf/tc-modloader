@@ -1,5 +1,5 @@
 #pragma once
-/* The external judge (docs/PLAN-sandbox-simulator.md section 8.2): a netlist
+/* The external judge (docs/archive/PLAN-sandbox-simulator.md section 8.2): a netlist
    and its stimulus turned into Verilog a real simulator can run.
 
    The module is emitted flat, one statement per device, with the net names

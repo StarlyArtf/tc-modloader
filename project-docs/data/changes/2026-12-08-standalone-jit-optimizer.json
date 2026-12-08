@@ -1,0 +1,41 @@
+﻿{
+  "id": "2026-12-08-standalone-jit-optimizer",
+  "date": "2026-12-08",
+  "time": "18:09:54",
+  "seq": 2,
+  "version": "unreleased",
+  "title": "加入独立的仿真 JIT 优化命令行",
+  "category": "feat",
+  "status": "unreleased",
+  "summary": "新增 Windows x64 离线工具，复用加载器仿真优化规则，并支持带节布局的 simplexc 产物。",
+  "problem_before": "需要在游戏进程之外处理仿真生成代码。",
+  "solution": "增加独立 CLI、打包脚本以及针对裸机器码与 simplexc 输入的回归入口。",
+  "reason": "让仿真优化可以由外部工具链调用。",
+  "files_affected": [
+    "tools/jit-opt/README.md",
+    "tools/jit-opt/main.cpp",
+    "tools/jit-opt/simplexc_blob.hpp",
+    "tools/jit-opt/build.ps1",
+    "tests/simulation-jit-cli.py"
+  ],
+  "user_impact": "可以单独构建并运行工具处理本地仿真产物。",
+  "tech_impact": "离线路径复用已有规则，保留不支持的控制流布局。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "已核对源码与回归脚本。not-verified: 本次未执行 CLI 回归。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [
+    "优化状态仅表示发生改写，实际提速取决于输入。"
+  ],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "ff60047"
+  ],
+  "next_steps": [],
+  "components": [
+    "simulation",
+    "tools"
+  ]
+}

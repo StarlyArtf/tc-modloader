@@ -1,10 +1,9 @@
 # TC-Verilog 内核
 
-`sdk/tc_verilog.hpp` + `sdk/tc_verilog.cpp` 是面向 `TCLogicIOV3` 的第一版可综合
-Verilog 内核。它不是把 Icarus Verilog 嵌进游戏，也不运行任意 testbench；源码在 Mod
-加载时编译成一棵不可变的执行计划，每个元件实例只把寄存器、RAM 和时钟历史放在宿主提供的
-`state` 中。因此同一个 `Program` 可以安全地供所有实例共享，存档、重置和 `REFRESH` 隔离仍由
-加载器管理。
+`sdk/tc_verilog.hpp` + `sdk/tc_verilog.cpp` 在 Mod 加载时把 Verilog 子集编译成可共享的执行计划。
+满足条件的无状态二态组合逻辑优先生成由游戏直接编译的 Simplex 表达式，见[编译期 Simplex 指南](../guides/component-with-simplex.md)。
+超出内联范围的模块通过 `TCLogicIOV3` 执行，寄存器、RAM 和时钟历史放在宿主提供的实例
+`state` 中，存档、重置和 `REFRESH` 隔离仍由加载器管理。
 
 ## 当前可写的子集
 

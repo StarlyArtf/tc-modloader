@@ -1,5 +1,5 @@
 #pragma once
-/* S2's first half (docs/PLAN-sandbox-simulator.md section 4.6): the game's board
+/* S2's first half (docs/archive/PLAN-sandbox-simulator.md section 4.6): the game's board
    records turned into a simcore netlist.
 
    The records are the authority, not a guess:
@@ -228,7 +228,7 @@ inline bool isConcatKind(uint8_t kind) { return kind == 0x72; }
 
 /* The two families whose data path the prototype table writes as a sentinel and
    which the board - not the table - sizes.  Both were measured on the player's
-   own board (tools/kind-wire-widths.py, 2026-09-30):
+   own board (tools/circuit/kind-wire-widths.py, 2026-09-30):
 
      * a Splitter over words splits into equal leaves, so its input is
        `leaves * n` and each output carries n: `0x2F … in0 64 -> out0 32, out1

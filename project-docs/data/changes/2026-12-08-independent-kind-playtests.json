@@ -1,0 +1,41 @@
+﻿{
+  "id": "2026-12-08-independent-kind-playtests",
+  "date": "2026-12-08",
+  "time": "18:09:54",
+  "seq": 1,
+  "version": "unreleased",
+  "title": "归档独立 kind 真机探针和证据",
+  "category": "test",
+  "status": "unreleased",
+  "summary": "提交 P0 至 P2 的验证记录、原生契约探针及存档和截图检查脚本。",
+  "problem_before": "独立 kind 的原版交互和动态位宽需要可复现的真机证据。",
+  "solution": "归档独立项目阶段记录，检查原版交互、v16 存档与位宽特化。",
+  "reason": "标明已验证的行为和剩余覆盖边界。",
+  "files_affected": [
+    "docs/research/independent-kind-p0-production.md",
+    "docs/research/independent-kind-p1-internal-identity.md",
+    "docs/research/independent-kind-p2-dynamic-width.md",
+    "tests/phase0-native-contract-playtest.ps1"
+  ],
+  "user_impact": "维护者可以复现相关用例并定位已记录的差异。",
+  "tech_impact": "提交的证据区分测试夹具与实际发布功能。",
+  "validation": {
+    "build": "not-verified: 本次文档整理未重跑该历史构建。",
+    "test": "P2 文档记录了 NOT 夹具两轮实机检查通过。P0 和 P1 文档分别记录了未通过或未到达的场景。",
+    "lint": "not-verified: 本次文档整理未核对该提交的 lint 结果。"
+  },
+  "risks": [
+    "P2 实机范围限于无状态 NOT 夹具。",
+    "复制后直接使用删除工具的组合场景在 P0 记录为 BLOCKED。"
+  ],
+  "breaking_changes": [],
+  "migration_notes": "无迁移步骤。",
+  "commits": [
+    "f84f0fe"
+  ],
+  "next_steps": [],
+  "components": [
+    "native-components",
+    "tests"
+  ]
+}

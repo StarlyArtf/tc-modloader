@@ -63,7 +63,7 @@
 | 仿真状态 | V1 每实例 `state[8]`；V2/V3 为定义声明的 `state_words` |
 | 三态回调 ABI | `TCLogicIOV3` 已接通注册与生成代码桥，值为 `{value, drive_mask}`（0/1/Z，无 X）；当前多位引脚只能整脚驱动或整脚 Z |
 | TC-Verilog | 可综合子集；端口/信号 1～64 位，默认最多 256 KiB 源码、65536 token、65536 个每实例状态 word；多 `module` 与**模块实例化**（编译期展开、具名/位置/空连接、常量位选连接、`#(.P(v))` 具名参数覆盖）、**层级名字只读引用**（`u0.sig` / `u0[1].sig`）、**generate 的 `if`/`case` 形式**、`parameter`/`localparam`、拼接/复制、位选/部分选择（含 `[base +: width]`）、`case`/`casez`/`casex`、多事件边沿敏感表（含 `negedge` 异步复位）、**组合式块**（`always_comb` / `always @(*)` / 电平敏感表，用 `=`；无环块拓扑执行一次、环才迭代；完整赋值的无反馈变量使用临时 scratch）、逐输出反向执行切片、纯 scratch 块按读取叶子跨输出复用、相同依赖掩码的输出分组、tick-only 时序提交、常量边界的 `for`/`generate` 展开（上限 4096 轮，每轮/每生成块独立作用域）与 `signed`/`'s` 字面量/`$signed`/`>>>` 的有符号算术已支持；暂不支持 `inout`、`always_latch`、层级名字赋值、函数/任务、`initial` 与延迟 |
-| 实例数 | 每定义不限，但字宽输出用到的状态槽最多 32 个 token（真机实测：42 实例链上 token 1–33 正确，token 33 起没有自己的槽，消费者读到 0，见 `docs/PLAN-float-components.md` §4.2 与 `tests/float-boundary-playtest.ps1`） |
+| 字宽输出状态槽 | 回调桥为 token 1–32 预留槽位。42 实例串联测试中，token 33 仍能读到 token 32 的输出，但自身没有槽位，所以下一级 token 34 读到 0。证据见 `src/native_logic.hpp` 的 `kBridgeStateTokens` 和 [Float Ops 真机边界](../verification.md)。 |
 | 状态槽区间 | `0x9a0000` 起，每 token 2048 字节（32 输出脚 × 64 位，字宽输出按位回读） |
 | 外调参数 | 每次最多 4 个参数；≤128 位走 `invoke(token, cycle, lo, hi)`，更宽输入先走多次 `stage(token, selector, lo, hi)` |
 | 外调返回值 | 只有按 1 位消费可靠；字宽输出必须走状态槽 |
@@ -107,7 +107,7 @@
 | 未命名内部输入 | 任何内部 sink 没被驱动都**拒绝**（外层输出脚也算 sink）——游戏会把它当 0 读，静默出错比报错糟 |
 | 多驱动 | 同一个 sink 被两条线驱动 → 拒绝；一个 source 扇出多条线 → 允许 |
 | 组合环 | 经过"不声明输入脚"的零件（Delay Line/Register/Counter…）的环**合法**；没有这类零件参与的环拒绝 |
-| 布线 | builder 选路径；**不同网络的线可以交叉**（规则：一根导线只有两个端点，交叉处没有端点就是两个网络——见 [HANDOFF-component-m4.md](../HANDOFF-component-m4.md) §5.1 与 `tests/component-netlist.cpp` 的 `routing rule` 一节）；**拒绝**会穿过别的引脚、**穿过元件本体**（元件的引脚包围盒再放一格净空；只有接到自己那个引脚的那一段允许进入这块区域）、**端点落在别的网络上**（等于放一个端点把两根线接成一个网络）、或共线重叠的布局（`status()` 给出冲突点）；**同一网络**（同一个源脚扇出）的线允许相接、可以画成一条干线加分支（离线：`tests/component-netlist.cpp` 的 bus 用例，一个源脚驱动六个 sink）。节点位置由调用者负责 |
+| 布线 | builder 选路径；**不同网络的线可以交叉**（规则：一根导线只有两个端点，交叉处没有端点就是两个网络——见 [HANDOFF-component-m4.md](../archive/HANDOFF-component-m4.md) §5.1 与 `tests/component-netlist.cpp` 的 `routing rule` 一节）；**拒绝**会穿过别的引脚、**穿过元件本体**（元件的引脚包围盒再放一格净空；只有接到自己那个引脚的那一段允许进入这块区域）、**端点落在别的网络上**（等于放一个端点把两根线接成一个网络）、或共线重叠的布局（`status()` 给出冲突点）；**同一网络**（同一个源脚扇出）的线允许相接、可以画成一条干线加分支（离线：`tests/component-netlist.cpp` 的 bus 用例，一个源脚驱动六个 sink）。节点位置由调用者负责 |
 | 代价 | 声明里的 `gate_cost` **不写进原型**：游戏按内部电路重算（真机 2 个 AND 节点 → `gates=2`）。`delay` 原样写入，必须声明真实关键路径 |
 | 提交后缺什么 | 没有 `tc.component.instances` 绑定、没有 `tc.component.storage` 配置、没有生命周期回调（这些属于有回调的类型） |
 | `clone_metadata` | 只复制 `NAME`/`DESCRIPTION`/`COST`；引脚不能事后改（会让实例失效）；**图标不能复制**（游戏对自定义原型忽略 shape SVG，用 V5 `set_picture`） |
@@ -156,7 +156,7 @@
 | 可存档配置 | 每实例 **1024 字节** = **132 个表项**（4 头部 + 128 分块）。真机实测：写满后存档→重启回读字节一致；每个满配实例让原理图增加约 **1 KB**（原始 132×16 ≈ 2.1 KB，压缩后） |
 
 浮点元件族的取值直接由上面两条约束推出（`local.float-ops`，见
-`docs/PLAN-float-components.md` §6.4.1）：因为**每脚位宽在注册时按类型冻结**，一个格式就是
+`docs/archive/PLAN-float-components.md` §6.4.1）：因为**每脚位宽在注册时按类型冻结**，一个格式就是
 一个元件类型，所以
 
 | 项目 | 规则 |

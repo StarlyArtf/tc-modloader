@@ -1,4 +1,4 @@
-# The external judge for the sandbox simulator (docs/PLAN-sandbox-simulator.md
+# The external judge for the sandbox simulator (docs/archive/PLAN-sandbox-simulator.md
 # section 8.2): the same circuits simcore's unit tests run are exported as
 # Verilog, simulated with Icarus Verilog, and compared net by net against the
 # engine's own event list.  "Our simulator is right" is not a claim this

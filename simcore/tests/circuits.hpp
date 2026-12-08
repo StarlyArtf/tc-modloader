@@ -6,7 +6,7 @@
    by a Verilog simulator on the same circuit, not by a fixture written to
    match our own answers.  The first four mirror probes that were run against
    iverilog 13.0 by hand while the semantics were pinned down (see
-   docs/PLAN-sandbox-simulator.md section 6 and the S1 notes). */
+   docs/archive/PLAN-sandbox-simulator.md section 6 and the S1 notes). */
 
 #include "../include/tcsim/devices.hpp"
 #include "../include/tcsim/engine.hpp"

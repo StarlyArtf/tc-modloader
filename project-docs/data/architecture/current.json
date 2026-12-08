@@ -1,0 +1,79 @@
+﻿{
+  "version": "v0.8.5",
+  "components": [
+    {
+      "name": "src/loader.cpp 与 src/setup*.cpp",
+      "role": "加载器由安装器部署为 game_engine.dll 代理，转发给原引擎。安装器负责安装、升级和卸载。"
+    },
+    {
+      "name": "compat/、abi/ 与 src/save_boot.hpp",
+      "role": "兼容性画像校验目标 EXE 和引擎。失配时回退启动原版游戏。ABI 快照记录 Windows x64 SDK 布局。"
+    },
+    {
+      "name": "src/core.hpp、src/native.hpp 与 src/saves.hpp",
+      "role": "管理资源 Mod 和原生插件，处理插件加载与独立存档。"
+    },
+    {
+      "name": "sdk/ 与 src/services.hpp",
+      "role": "公开宿主及版本化服务接口，包括事件、句柄、命令、事务、游戏 UI 和元件访问。"
+    },
+    {
+      "name": "sdk/tc_verilog.* 与 src/native_logic.hpp",
+      "role": "实现 Verilog 子集。新 Mod 元件优先在整板编译过程中发射符合条件的 Simplex 组合表达式，交给游戏编译执行。C++ 回调用于可选的运行时逻辑。"
+    },
+    {
+      "name": "src/simulation_jit.hpp 与 tools/jit-opt/",
+      "role": "主加载器的 x64 仿真优化规则也由主线的独立 CLI 复用。独立 CLI 有单独的构建入口。"
+    },
+    {
+      "name": "simcore/ 与 examples/sandbox-sim/",
+      "role": "simcore 提供独立 C++17 事件驱动内核，沙盒示例将其接入游戏。离线工具用于波形与交叉验证。"
+    },
+    {
+      "name": "build.ps1、tools/test.ps1 与 tools/release.ps1",
+      "role": "构建安装器、加载器、CLI 和示例 Mod，按测试目录分层验证，再按发布清单打包。"
+    }
+  ],
+  "edges": [
+    [
+      "安装器",
+      "game_engine.dll 代理"
+    ],
+    [
+      "game_engine.dll 代理",
+      "原版引擎"
+    ],
+    [
+      "兼容性画像校验通过",
+      "Mod 管理器与原生插件"
+    ],
+    [
+      "兼容性画像失配",
+      "原版引擎启动"
+    ],
+    [
+      "插件",
+      "SDK 与版本化宿主服务"
+    ],
+    [
+      "声明式元件与 TC-Verilog",
+      "游戏仿真"
+    ],
+    [
+      "沙盒示例",
+      "独立 simcore 内核"
+    ]
+  ],
+  "external_binaries": [
+    "Windows x64 指定构建的 Turing Complete（宿主与真机测试）",
+    "MinGW-w64 UCRT64（原生构建）",
+    "PowerShell（脚本与文档构建）",
+    "Icarus Verilog（可选，用于 simcore 波形交叉验证）"
+  ],
+  "pipeline": [
+    "根目录 VERSION 与仓库源码",
+    "build.ps1 构建安装器、加载器、CLI 和示例",
+    "tools/test.ps1 执行分层回归",
+    "tools/release.ps1 按 release/manifest.json 生成源码包、玩家包、release.json 和 SHA-256 校验文件"
+  ]
+}

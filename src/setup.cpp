@@ -1,6 +1,6 @@
 /* TC Mod Loader installer: entry point and the headless modes.
 
-   docs/PLAN-installer-ui.md §6: the file work lives in setup_core, discovery in
+   docs/archive/PLAN-installer-ui.md §6: the file work lives in setup_core, discovery in
    setup_discovery, the state rules in setup_state and the window in
    setup_window.  This file only decides between "install this directory and
    exit" (the mode the release tests and the elevation path use) and "open the

@@ -1,0 +1,16 @@
+﻿{
+  "brand": "TC Mod Loader",
+  "name": "TC Mod Loader 项目文档",
+  "description": "《Turing Complete》2.1.334 指定 Windows x64 构建的原生 Mod 加载器。支持资源 Mod、原生插件、可编程元件和独立存档。本站收录仓库可追溯的关键里程碑、架构与维护入口。",
+  "docs_version": "1.0.0",
+  "repository_root": ".",
+  "stack": [
+    "C++17",
+    "C",
+    "PowerShell",
+    "MinGW-w64 UCRT64",
+    "HTML",
+    "CSS",
+    "JavaScript"
+  ]
+}

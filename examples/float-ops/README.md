@@ -36,7 +36,7 @@ bit patterns. `build.ps1` also runs the existing 7,571 FP32 golden vectors in
 both modes. The hardware test's `--bench` option compares arithmetic kernels
 only; it does not measure whole-game simulation speed.
 
-- **M0** (see `docs/PLAN-float-components.md`, section 4) measures the public
+- **M0** (see `docs/archive/PLAN-float-components.md`, section 4) measures the public
   component path this Mod needs.
 - **M1** (section 5) adds the IEEE 754 binary32 kernel: vendored SoftFloat 3e
   behind `fp/fp32.hpp`, with the project's rounding, flag, NaN and comparison

@@ -82,7 +82,7 @@ int logged = 0;
 std::vector<std::string> lines;
 std::string dump_path;
 /* The game's own catalog thumbnails come from the prototype's shape string
-   (docs/PLAN-float-components.md: "shape_svg = 元件目录缩略图"), so the probe
+   (docs/archive/PLAN-float-components.md: "shape_svg = 元件目录缩略图"), so the probe
    dumps a few built-in ones to read the format off a working example. */
 tc::TCGameModel game;
 

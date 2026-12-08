@@ -44,7 +44,7 @@ Remove-Item -LiteralPath $taskDriverMod
 & (Join-Path $taskRepo 'tools\Pack-Mod.ps1') -Source $taskDriver -Output $taskDriverMod | Out-Null
 $taskBoard = Join-Path $taskRepo 'build\sandbox_sim_clock_board.data'
 if (!(Test-Path -LiteralPath $taskBoard)) {
-  throw "Missing $taskBoard (run tools/sandbox-sim-boards.py)"
+  throw "Missing $taskBoard (run tools/circuit/sandbox-sim-boards.py)"
 }
 Copy-Item -LiteralPath $taskBoard -Destination (Join-Path $taskSchema 'circuit.data')
 & (Join-Path $taskRepo 'dist\tcmod-cli.exe') $taskRoot apply dev.enter-board dev.clock-driver

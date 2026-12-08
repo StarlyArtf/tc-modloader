@@ -2,7 +2,7 @@
 
    Before this file the Mod owned a window over the game's component drawer and
    drew the rows itself (label, value, rounding radios, display mode, a hint
-   line): that is the recipe docs/HANDOFF-component-editor.md §1 counted in
+   line): that is the recipe docs/archive/HANDOFF-component-editor.md §1 counted in
    every Mod, and it is why tc.component.editor exists.  Now each type hands the
    loader one field table - the same shape examples/editor-demo shows - and the
    host draws the rows over the drawer, validates every edit against the

@@ -1,7 +1,7 @@
 """Generate the golden vectors for the Float Ops binary32 kernel.
 
 This file is the *independent* side of the offline numeric layer described in
-docs/PLAN-float-components.md section 10.1: the kernel under test is SoftFloat
+docs/archive/PLAN-float-components.md section 10.1: the kernel under test is SoftFloat
 wrapped by fp/fp32.cpp, and every expectation below is computed here with exact
 rational arithmetic and integer comparisons - no host float, no SoftFloat, and
 no reference to the C++ implementation.

@@ -30,7 +30,7 @@ struct V2 {
 };
 
 /* Which route the run exercises.  Inplace is the historical bucket-scan probe;
-   insert is the game-setter route described by docs/HANDOFF-component-m3.md. */
+   insert is the game-setter route described by docs/archive/HANDOFF-component-m3.md. */
 enum class Mode {
     Inplace,
     Insert,

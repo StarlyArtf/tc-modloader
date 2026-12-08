@@ -24,7 +24,7 @@ $taskRoot=Join-Path $taskSandbox 'game'
 $taskOut=Join-Path $taskRepo 'build\wire-palette-tool-out'
 
 # 1) The palette itself (this also runs its unit tests).
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $taskRepo 'build-wire-palette.ps1')
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $taskRepo 'examples/wire-palette/build.ps1')
 if ($LASTEXITCODE) { throw 'Wire palette build failed' }
 
 # 2) The hover driver.

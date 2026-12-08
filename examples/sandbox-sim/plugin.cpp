@@ -1,4 +1,4 @@
-/* The sandbox simulator (docs/PLAN-sandbox-simulator.md, S2): the sandbox's
+/* The sandbox simulator (docs/archive/PLAN-sandbox-simulator.md, S2): the sandbox's
    circuit is evaluated by simcore, not by the program the game compiled.
 
    What this Mod does, once per game cycle:

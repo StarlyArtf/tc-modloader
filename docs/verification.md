@@ -88,7 +88,7 @@ JIT 外调进入 Mod 回调。
 ## 浮点元件族 M6：binary16/binary64（2026-09-27）
 
 位宽那一轮只把**内核**扩到三种格式；这一轮把元件补齐，并定下"一个格式一个元件"
-（`docs/PLAN-float-components.md` §6.4.1）：Mod 元件的引脚宽度是注册期按类型冻结的，
+（`docs/archive/PLAN-float-components.md` §6.4.1）：Mod 元件的引脚宽度是注册期按类型冻结的，
 `tc.component.types` 没有"引脚宽度跟随实例配置"，所以 FP16/FP32/FP64 Add 是三个类型。
 
 ### 离线（`examples/float-ops/build.ps1`，fast 层）
@@ -303,7 +303,7 @@ PASS component instances: the container rule and the V2 wrapper are pinned
 现在空表每 5 帧重试，一旦有内容就回到慢刷新（日志里那行 `enumerate ... written=0` 就是编译前的
 第一次询问，随后变成 `written=1`）。
 
-## 安装器窗口（`docs/PLAN-installer-ui.md`，2026-09-27）
+## 安装器窗口（`docs/archive/PLAN-installer-ui.md`，2026-09-27）
 
 安装器是唯一会写游戏文件的程序，所以这一轮的验收分成三层：**纯函数矩阵**、**真实目录夹具**、
 **真窗口人工检查**。
@@ -375,7 +375,7 @@ PASS a refused write keeps the engine and cleans its staging file
 
 ## 浮点元件族 M2 垂直切片（2026-09-25）
 
-M2 的判据是 `docs/PLAN-float-components.md` §6.1、§7 与 §10.2：十进制 → 运算 → 人读结果 的
+M2 的判据是 `docs/archive/PLAN-float-components.md` §6.1、§7 与 §10.2：十进制 → 运算 → 人读结果 的
 完整体验，配置按元件保存，外观与交互对齐原版。
 
 **离线层**（`examples/float-ops/build.ps1` 编译执行两份测试）：
@@ -599,7 +599,7 @@ PASS float-ops palette: the Mod's own palette listed its types, a real click on 
 把它吸附到最近的合法格；两行都是实机输出。）面板按钮的真实鼠标点击由既有的
 `tests/ui-board-panel-playtest.ps1` 覆盖——同一个侧栏容器里的按钮，用真实鼠标消息驱动。
 
-判据是 `docs/PLAN-float-components.md` §6.2、§6.3、§7.2 与 §11：把 M3 基础包与 M4 扩展做完，
+判据是 `docs/archive/PLAN-float-components.md` §6.2、§6.3、§7.2 与 §11：把 M3 基础包与 M4 扩展做完，
 外观与已有三个元件同格式，有属性选择的元件在底部面板改。
 
 **离线层**
@@ -865,7 +865,7 @@ PASS float-ops palette: the game built a 浮点 folder inside its own 自定义 
 
 ## 浮点元件族 M1 数值内核（2026-09-25）
 
-M1 的判据是 `docs/PLAN-float-components.md` §5 与 §10.1：内核是 vendored SoftFloat 3e，公开语义
+M1 的判据是 `docs/archive/PLAN-float-components.md` §5 与 §10.1：内核是 vendored SoftFloat 3e，公开语义
 由本项目固定，离线数值层必须由独立 oracle 出题。
 
 **语料怎么来的**：`tools/float-vectors.py` 用 Python 的精确有理数与整数运算独立实现 binary32 的
@@ -923,7 +923,7 @@ M2。
 
 ## 浮点元件族 M0 兼容性（2026-09-25）
 
-M0 的判据是 `docs/PLAN-float-components.md` §4.4：先证明当前 Loader 能可靠承载这个独立 Mod，
+M0 的判据是 `docs/archive/PLAN-float-components.md` §4.4：先证明当前 Loader 能可靠承载这个独立 Mod，
 再谈数值内核。所有用例都在隔离副本 + 独立存档里跑，生产包 `dist/local.float-ops.mod` 里没有
 任何测试用关卡驱动。
 
@@ -2593,7 +2593,7 @@ pin-shape: storage info=0 read_before=0 write=0 read_after=0 info_after=0 schema
 
 同一用例还继续断言九脚输入、两个状态字、多实例隔离、删除触发 `on_destroy` 与旧句柄失效，因而这条
 证据来自真实游戏编译/绑定后的实例，不是离线伪对象。当前证据只覆盖活实例内存快照；保存→重启、
-迁移、缺失 Mod 占位和 Undo 尚未实现，见 [HANDOFF-component-m3.md](HANDOFF-component-m3.md)。
+迁移、缺失 Mod 占位和 Undo 尚未实现，见 [HANDOFF-component-m3.md](archive/HANDOFF-component-m3.md)。
 
 ## 配置写进元件存档（M3 第二刀，2026-09-22）
 
@@ -3201,7 +3201,7 @@ run 2: PASS capacity survived save plus restart: launch=2 entries=132 file=1203 
 
 **M3 到此收口**：存储契约、迁移、缺失 Mod、编辑事务四条验收全部有离线 + 真机证据。留待后续的三项
 （画面占位 → M5、仿真状态入档 → §18 决策、`on_clone`/`on_load`/`on_save` → M2 回补）都写进了
-[HANDOFF-component-m3.md](HANDOFF-component-m3.md) 的收口清单。
+[HANDOFF-component-m3.md](archive/HANDOFF-component-m3.md) 的收口清单。
 
 ## M2 回补：`on_clone` 与复制语义（2026-09-22）
 
@@ -3647,7 +3647,7 @@ Component editor: committed field "label" on instance 0x6458… value=helloxy
 
 两条用例登记在 `tests/test-catalog.json`（`component-editor-rows`、`component-editor-text`），注册
 门槛是 `component-editor`。第一次尝试的三个坑（`apply` 覆盖启用集合、占用格上的 -6、行窗口越过
-屏幕底边）记在 [HANDOFF-component-editor.md](HANDOFF-component-editor.md) §5，抄这个用例时先看那一段。
+屏幕底边）记在 [HANDOFF-component-editor.md](archive/HANDOFF-component-editor.md) §5，抄这个用例时先看那一段。
 
 ### V2：布局标志、单选、十六进制与滚动（2026-09-27 同日第二刀，全部验证）
 
@@ -3673,7 +3673,7 @@ Component editor: committed field "f0" on instance 0x572dd4bbc2a7f2c1 value=off
 ```
 
 这一刀新踩到的四个坑（夹紧要按内容高度、驱动点击会抖、游戏的输入框收不到编辑键、
-`test-catalog.json` 必须 ASCII）记在 [HANDOFF-component-editor.md](HANDOFF-component-editor.md) §6。
+`test-catalog.json` 必须 ASCII）记在 [HANDOFF-component-editor.md](archive/HANDOFF-component-editor.md) §6。
 
 ## Mod 配置三刀：storage V1/V2 + settings V1（2026-09-27，全部验证）
 
@@ -3782,12 +3782,12 @@ host 4/4（`native-host`、`hook-chain`、`installer`、`compatibility-game`）�
 - `testWordSplitter()`：字宽 Splitter `0x2f`（"2n 位劈成两个 n 位"）把它解码成高/低两半，
   未定输入位只污染自己那一半。
 
-**已验（离线，覆盖率工具）**：`python tools/kind-coverage.py` 现在报
+**已验（离线，覆盖率工具）**：`python tools/circuit/kind-coverage.py` 现在报
 `MISSING from simcore: 1`，唯一剩下的 `0x50` 有理由登记在案——**游戏自己拒绝放置它**
 （`kind-oracle` 返回 `place state=4 result=-6`），因此它不可能出现在任何棋盘上。
 
 **已验（真机，隔离沙盒）**：`tests/sandbox-storage-playtest.ps1`（目录条目 `sandbox-storage`）。
-它用 `tools/kind-fixture.py --standalone` 写一块"常量 `0x2e` 驱动寄存器 + 计数器 + 延迟线"的板子，
+它用 `tools/circuit/kind-fixture.py --standalone` 写一块"常量 `0x2e` 驱动寄存器 + 计数器 + 延迟线"的板子，
 部署成沙盒关卡，然后断言加载器**不再拒绝**并且绑定的器件清单里三个都在：
 
 ```text
@@ -3829,7 +3829,7 @@ PASS sandbox custom components: the player's board with foundry components binds
 ```
 
 **已验（离线）**：`simcore` **358/358**、`simcore-view` **188/188**；新增
-`tools/definition-layout.py` 用来复核定义数组里的字段偏移，`tests/custom-prototype-probe.cpp`
+`tools/circuit/definition-layout.py` 用来复核定义数组里的字段偏移，`tests/custom-prototype-probe.cpp`
 把自定义原型与它的两个定义数组整块 dump 出来（只读）。
 
 **机制**：在构建网表之前展平——读自定义原型的组件数组（`+0xe0`/`+0xe8`）与导线数组

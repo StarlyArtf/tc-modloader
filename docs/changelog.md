@@ -119,7 +119,7 @@
 - **修法**：锥内门距改成 **4 行**（行距 3 已能分开引脚，第 4 行留给走线），每个锥独占一段行带
   （带间留 3 行），前级的线改从驱动器旁的空列绕到下一个门的 "-" 脚，不再横穿门体。节点
   **数量与顺序一字未动**（契约只固定顺序），桥的解析与既有注册路径不受影响。
-- **新工具**：`tools/definition-check.py` 把生成的定义解回节点/走线，报告同锚点节点、端
+- **新工具**：`tools/circuit/definition-check.py` 把生成的定义解回节点/走线，报告同锚点节点、端
   点落在别的线上、一个网多个驱动、组合环，并打印每个输出脚可达的输入脚集合——后者才是真正
   要对的量：它必须等于声明的依赖掩码。
 - 真机：重装加载器后 `foundry/Verilog RAM 16x8` = **0 问题**（原来 16 问题/2 环），
@@ -608,7 +608,7 @@
 - **一处真回归也被门槛抓住**：宽度改成"每引脚一个数"之后，`memory_bits` 会被写进
   **控制脚**（Mux 的选通、Switch 的使能、移位的移位量），把它们撑成 32 位；现在
   `isAutoWidthControlPin` 同时覆盖这三类，记录里的数据宽度永远不写进它们。
-- **盘点与清单**：新增 `tools/kind-coverage.py`（读 `build/kinds.txt` 与 `board.hpp` 的表）
+- **盘点与清单**：新增 `tools/circuit/kind-coverage.py`（读 `build/kinds.txt` 与 `board.hpp` 的表）
   与 [research/simcore-kind-coverage.md](research/simcore-kind-coverage.md)——109 个内置
   原型里 **87 个已能进网表**（16 门级 + 25 字宽/叶子/索引/接口 + 28 手写分支 + 18 空槽），**22 个未支持**，
   并逐个写出缺的是哪一个数（叶子位序、状态件的配置字段、译码器形状、几个探针、
@@ -626,7 +626,7 @@
   用负 index（`-1`…`-7`）左移搭表。于是规则是"index ≥ 0 取 `(A >> index)` 的 width 位，
   index < 0 往另一方向移、低位补 0"，唯一由关卡暗示而非明说的一处（负 index 是否也套
   掩码）写进了注释与待测清单。`BoardComponent` 同时补上 `+0x70` 的 `field_bits` 读数。
-- **新增离线测量工具 `tools/netlist-view.py`**：把游戏自己的
+- **新增离线测量工具 `tools/circuit/netlist-view.py`**：把游戏自己的
   `hint_*.data`/`hint_solution.data`/`hint_custom/**/circuit.data` 读成网表（引脚来自
   `build/kinds.txt`，连线来自文件），`--scan` 还能统计每个 kind 被用了多少次、Splitter
   与 Maker 的叶子怎么对接、indexer 都配了哪些 index。它给出的两条结论：217 份游戏电路里
@@ -779,7 +779,7 @@
   **但实跑出来的是普通 dump 而不是扫描**：loader 日志里 `sim.run` 与 `sweep input` 两行
   都没出现，说明探针没进那两个分支（最可能是环境变量没被读到）。装置**尚未被真机验证**，
   本轮不声称可用；下一轮第一件事是打印探针读到的参数值、把参数通路确认掉。
-- **第十三刀：第一份行为层面的真机读数**。装置打通了整条链：`tools/level-circuit.py` 生成
+- **第十三刀：第一份行为层面的真机读数**。装置打通了整条链：`tools/circuit/level-circuit.py` 生成
   关卡电路 → 试玩脚本把它部署进隔离沙盒的 `campaign/<关卡>/circuit.data`（新增
   `-CircuitPath`）→ 探针读游戏自己的 `simulation_state` 缓冲区（新增
   `TC_KIND_ORACLE_RUN`，先让游戏跑 N 个周期）→ 每条导线记录带上**当时的字节值**。
@@ -788,7 +788,7 @@
   可对照的一条：译码器 `out0` 那根线（`slot=264`）的值是 **1**，而关卡 Input 初值为 0——
   与 `deviceDecoder(2,false)`"地址 0 只点亮 out0"一致。**这是一份单点读数，不是真值表**；
   地址 1/2/3 要下一轮改初值或找驱动路径再量，本轮不把它说成"语义已验"。
-- **第十二刀：关卡电路生成器落地**。新增 `tools/level-circuit.py`：以游戏自己的解为模板
+- **第十二刀：关卡电路生成器落地**。新增 `tools/circuit/level-circuit.py`：以游戏自己的解为模板
   生成"能被部署、能被解析器读回"的关卡电路。**一条实测教训**：第一版想"只保留某些 kind、
   删掉多余导线"，结果 14 根导线全被丢光——那份解把多根导线接在同一格上（总线式共享），
   按"两端都落在保留引脚格上"过滤不成立。现在的做法是**不改电路形状**，只（可选地）给
@@ -796,12 +796,12 @@
   `--rename-input Instruction` 写进 `build/decoder-level/`，再读回来是
   `components 8 wires 14 version 13`、Input 名字为 `'Instruction'`，并已带上 `sandbox` 的
   `meta.txt`/`label.txt`。
-- **第十一刀：行为测量的落脚点探明**。①**编码器可用**：`tools/circuit_format.py` 的
+- **第十一刀：行为测量的落脚点探明**。①**编码器可用**：`tools/circuit/circuit_format.py` 的
   v13/14 编解码往返通过（读游戏电路 → 编码 → 解码，元件与导线数量一致），`python-snappy`
   本机可用，所以"写自己的电路文件"没有工具障碍。②**模板找到了**：
   `campaign/overture_decoder/hint_solution.data` 本身就是一份最小译码器电路
   （`0x6a Input` → `0x11 Splitter` → `0x2c 2 Bit Decoder` → 四个 `0x3a Output` + `0x6f Maker`），
-  拿它当模板就不用从零构造元件记录。③**新增 `tools/pin-slots.py`**：打印"哪根导线落在哪个
+  拿它当模板就不用从零构造元件记录。③**新增 `tools/circuit/pin-slots.py`**：打印"哪根导线落在哪个
   元件的哪个脚上"，它在这份解上验证了自己——四个输出脚各引出一根线到四个独立 Output，
   输入侧 `in0` 接 Splitter、Splitter 吃 Input，**这就是一位热码译码器在真机电路里的形状**。
   ④**探明一条限制**：关卡电路里**没有**状态偏移，偏移是游戏加载时分配的（所以探针要 dump
@@ -813,7 +813,7 @@
   [research/simcore-kind-coverage.md](research/simcore-kind-coverage.md) §5.1：①写状态数组
   （需槽位号）；②替游戏写导线记录（布局已实测，但属于直接改游戏内存）；③**用关卡内容当
   模板**——把目标 kind 与常量/输出脚写成一份 v14 电路、部署成关卡让游戏自己加载运行
-  （`tests/level-content-playtest.ps1` 已证明这条路可行，编码器在 `tools/circuit_format.py`）。
+  （`tests/level-content-playtest.ps1` 已证明这条路可行，编码器在 `tools/circuit/circuit_format.py`）。
   按红线 6 的取向**优先第 3 条**：它量到的是"游戏运行我们写的电路"的真机行为，且完全不
   碰游戏内存。
 - **第六刀不是实现，而是把两种"缺"分开**：原型表里有 **22 个 kind 完全没有声明任何引脚**，
@@ -898,7 +898,7 @@ prototype pins down; not guessed`。原型表把"自动宽度分线器"（`0x2f`
 Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据通路写成哨兵，
 游戏自带的 217 份电路里这两族**一次都没出现**，所以只能量真板子。
 
-- **新工具 `tools/kind-wire-widths.py`**：把 `sandbox-sim-board.txt` 里每个实例的引脚
+- **新工具 `tools/circuit/kind-wire-widths.py`**：把 `sandbox-sim-board.txt` 里每个实例的引脚
   （偏移来自 `build/kinds.txt`，含旋转）与**接到它上面的导线的宽度**对出来。玩家板上两条
   读数：`0x2F in0 64 -> out0 32, out1 32`、`0x30 in0 8, in1 8 -> out0 16`；记录自己的
   `+0xe0` 独立印证（32 = 每片宽度、16 = 输出总宽）。
@@ -949,7 +949,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
 - **窗口里的几何表是手抄的，抄落后了。** 真机版从游戏的实时原型表取几何，窗口没有游戏，
   只能读 `simcore/view/kind_pins.hpp` 里那份冻结副本，而那份副本停在第一次写的时候：
   `0x2D`/`0x27`/`0x10` 没有引脚、`0x2C`/`0x30`/`0x2F` 没有器件分支，整块板因此拒跑。
-  现在这份表由 **`tools/kind-pins.py` 从 `build/kinds.txt` 生成**
+  现在这份表由 **`tools/circuit/kind-pins.py` 从 `build/kinds.txt` 生成**
   （`simcore/view/kind_pins_generated.hpp`，`--check` 可查是否过期），并且每行的宽度按
   `prototypeGeometry` 的读法填（"auto" 哨兵与 `w0` 都是 1，两边的判断因此逐条一致——
   `wauto` 的自动宽度 Splitter/Word Maker 在两边一样被明确拒绝，而不是一边猜一个宽度）。
@@ -987,7 +987,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
 - **真机结果**：玩家那块带 5 种自制元件（`Symphony/DEC`、`ALU`、`cond`、`count`、
   `ADDRDECODER-3`）的 CPU 板，从"整块拒跑"变成 **nets=130 / devices=103** 的正常网表；
   新用例 `sandbox-custom`（`tests/sandbox-custom-playtest.ps1`）把它做成回归。顺带新增
-  `tools/definition-layout.py`（复核定义字段偏移）与 `tests/custom-prototype-probe.cpp`
+  `tools/circuit/definition-layout.py`（复核定义字段偏移）与 `tests/custom-prototype-probe.cpp`
   （只读 dump 自定义原型与定义数组）。
 - **细节**：定义里的组件记录不重复引脚数（`+0x30`/`+0x40` 读出 0），沙盒改从原型表取，
   与几何回调同一依据；内部网没有游戏的状态字节，因此用新的哨兵 `tcsim::kNoStateSlot`
@@ -1054,7 +1054,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
   `TC_COMPONENT_FIELD_KNOWN_FLAGS` 继续是"当前这一版"的别名；V3 入口按前者校验，所以新加载器不会
   因为自己长大就悄悄接受一个 V3 调用方不可能知道的位。（第一版把它写成前者到后者的宏别名，于是它
   在使用点展开成 V4 的位集——离线用例当场抓住，见
-  [HANDOFF-component-editor.md](HANDOFF-component-editor.md) §8。）
+  [HANDOFF-component-editor.md](archive/HANDOFF-component-editor.md) §8。）
 - **示例与门槛**：`examples/editor-demo` 加一条"色块条 + 十六进制框"的混合行、给两条已有校验器
   的行装上标记，并加第三个类型 `EDIT_003`（表级 CONFIRM）；`tests/component-editor.cpp` 覆盖取色
   字面量的解析与格式化、位集拒绝、表级开关的拒绝项；真机用例新增 `component-editor-swatch`、
@@ -1082,7 +1082,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
   在导线中间放端点会把它拆成两根、新端点同属两者（所以那是同一个网络），而**两根线交叉、交叉处
   没有端点时是两个网络**。原先"相触即同网络"的判据因此过严，会把游戏本来就接受的布局判成错。
   现在只拒绝**端点落在别的网络上**（等价于放一个端点把两根线接成一个网络）与**共线重叠**，交叉
-  放行。测量与订正过程见 [HANDOFF-component-m4.md](HANDOFF-component-m4.md) §5.1；
+  放行。测量与订正过程见 [HANDOFF-component-m4.md](archive/HANDOFF-component-m4.md) §5.1；
   `tests/component-netlist.cpp` 新增 `routing rule` 一节，逐条钉住这四种情形（交叉合法、端点落上去
   拒绝、共线重叠拒绝、同源扇出两件事都允许）。
 - **5→32 译码器落地**：生成器改用宽通道（`pin_lane` 16），并把树的**根换成 A4**——线号由此等于输入
@@ -1166,7 +1166,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
     第二周期的上方 Load 会看见第一周期 Store 写入的值，不会永远卡在上电读数。
     真机用例 `tests/sandbox-memory-playtest.ps1` 还新增 `-CircuitPath`，可复测玩家存档。当前剩余边界
     只有关卡 `memory_manager` 的 reset-data 初始化桥；没注入时 RAM 从全零开始。测量与边界写在
-    [PLAN-sandbox-simulator.md](PLAN-sandbox-simulator.md) §15.3 与
+    [PLAN-sandbox-simulator.md](archive/PLAN-sandbox-simulator.md) §15.3 与
     [research/board-object-fields.md](research/board-object-fields.md) §7。
 - **布线不得穿过元件本体**：检查器原先只看脚点与别的线，于是宽布局的线会直接从元件身上压过去
   （能用，但画出来是错的；真机在元件工坊里一眼看得见）。现在每个内层节点按**引脚包围盒 + 一格
@@ -1248,7 +1248,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
   有真机门禁（`component-compose` 与 `component-composite`）。
 - ABI 基线 1718 → **1763** 条（V2 结构、`TCComposeTypeV1`、错误码、克隆标志、能力位）；文档更新
   `docs/sdk/services.md`（V2 与三条路径）、`reference/limits.md`（builder 规则表）、
-  `docs/HANDOFF-component-m4.md`、`PLAN-custom-components.md` 的 M4 行。
+  `docs/archive/HANDOFF-component-m4.md`、`PLAN-custom-components.md` 的 M4 行。
 
 ## 未发布：M4 第一刀——原版类型目录（`tc.component.compose` V1）
 
@@ -1276,7 +1276,7 @@ Word Maker / 宽 Concatenator（`0x30`/`0x61`/`0x62`/`0x73`/`0x74`）的数据�
   逐条一致：kind、名字、引脚数、每根引脚偏移与原始字宽——**125 个 kind 全对上**。任意一边悄悄
   漂移都会变成 mismatch，而不是悄悄通过。
 - ABI 基线加 `tc.component.compose` 的常量、两个结构与查询表；文档
-  `docs/sdk/services.md`（服务一节）、`reference/limits.md`（目录规则）、`docs/HANDOFF-component-m4.md`
+  `docs/sdk/services.md`（服务一节）、`reference/limits.md`（目录规则）、`docs/archive/HANDOFF-component-m4.md`
   （本轮范围与下一刀路线）。
 - **顺手修掉一个测试脚手架漏**：`game-handle-probe-playtest.ps1` 复用沙盒 profile，而它的驱动最后会用
   游戏自己的"保存关卡"命令把棋盘写进 profile——第二次运行就会把那块板读回来，`live-before` 变成 1、
@@ -1559,7 +1559,7 @@ pin-shape: wide9 on_unbind instance=3689348814741910323 phase=13
   一个值"必须显式清空才说得清。
 
 位宽那一轮只交付了**内核**（下面一条）；这一轮把元件补齐。定稿的取舍是**一个格式一个元件**
-（`docs/PLAN-float-components.md` §6.4.1）：Mod 元件的引脚宽度在注册时按类型冻结，
+（`docs/archive/PLAN-float-components.md` §6.4.1）：Mod 元件的引脚宽度在注册时按类型冻结，
 `tc.component.types` 里没有"引脚宽度跟随实例配置"这一项，所以"同一个 Add 用左上角位宽框切换"
 根本表达不出来——把它做成可切换类型只能绕开一半，而且 FP64 二元运算会正好压满 128 位输入预算。
 
@@ -1626,12 +1626,12 @@ pin-shape: wide9 on_unbind instance=3689348814741910323 phase=13
   的对照。
 
 **还没做**：位宽框的点击（它现在仍画死的 `32`）、元件按实例格式运算，以及 64 位值需要的引脚
-宽度。顺序与取舍见 `docs/PLAN-float-components.md` §7.1/§7.2/§6.4。
+宽度。顺序与取舍见 `docs/archive/PLAN-float-components.md` §7.1/§7.2/§6.4。
 
 ## 未发布：`local.float-ops` 改用加载器接口、元件分类进文件夹、去掉工坊按钮
 
 浮点元件族是最大的消费者，但它一直自己在游戏抽屉上画属性行——那正是
-`docs/HANDOFF-component-editor.md` §1 说的"每个 Mod 抄一遍"的配方。这一轮把它收口，顺带做完了
+`docs/archive/HANDOFF-component-editor.md` §1 说的"每个 Mod 抄一遍"的配方。这一轮把它收口，顺带做完了
 玩家提的两处排列/按钮改动：
 
 * **属性行改为 `tc.component.editor` V2 的声明式字段表**（`examples/float-ops/editor.cpp`，
@@ -1719,7 +1719,7 @@ pin-shape: wide9 on_unbind instance=3689348814741910323 phase=13
 host 层的这两条用例一直红着（加载器本身不受影响——`loader.cpp` 传的是游戏自己的 profile 目录）。
 现在两个脚手架各自在自己的沙箱目录里建一个 `profile/` 再交给运行时，host 层恢复 4/4。
 
-## 未发布：安装器改成一个窗口（`docs/PLAN-installer-ui.md` 第一刀～第三刀）
+## 未发布：安装器改成一个窗口（`docs/archive/PLAN-installer-ui.md` 第一刀～第三刀）
 
 旧的安装器是"选 `Turing Complete.exe` → 一个是/否 MessageBox"，玩家看不到它找到了哪份游戏、
 为什么拒绝写入，也看不到操作之后的结果。现在它是一个单窗口的安装中心：左边列出检测到的位置，
@@ -1795,7 +1795,7 @@ host 层的这两条用例一直红着（加载器本身不受影响——`loade
   `EDIT_001`、点元件本体打开游戏自己的抽屉、按宿主自己打出的行矩形点中 `enabled` 复选框；文本行
   再点开字段、打字、回车）。断言落在**元件 Mod 自己的 `on_config_changed`** 上：默认 `enabled=1`
   被点成 `0`，`label` 从 `"hello"` 变成 `"helloxy"`。三条用例进 `tests/test-catalog.json`。
-* **踩到的坑（已写进 `docs/HANDOFF-component-editor.md` §5）**：`tcmod-cli apply` 是"设定启用
+* **踩到的坑（已写进 `docs/archive/HANDOFF-component-editor.md` §5）**：`tcmod-cli apply` 是"设定启用
   集合"而不是追加，两次调用会让第一个 Mod 失效（类型没注册 → 放元件只能返回 `-6`）；
   `PLACE_COMPONENT` 在目标格已被占用时同样返回 `-6`；抽屉在屏幕底部，行窗口要夹进屏幕，否则
   下面的行画得出来但点不到。
@@ -1823,7 +1823,7 @@ host 层的这两条用例一直红着（加载器本身不受影响——`loade
   64 位往返、`formatHex` 补零）；ABI 基线 1281 → **1296** 条；真机六条用例
   （`component-editor`、`-rows`、`-text`、`-radio`、`-hex`、`-long`）全部通过，断言都落在元件
   自己的 `on_config_changed` 上。
-* **这一刀踩到的坑**（写进 `docs/HANDOFF-component-editor.md` §6）：夹紧要用内容高度；驱动的
+* **这一刀踩到的坑**（写进 `docs/archive/HANDOFF-component-editor.md` §6）：夹紧要用内容高度；驱动的
   鼠标点击会抖，重试要在目标点周围补点；游戏的输入框收不到 Home/Delete/Ctrl+A，只有字符能进；
   `test-catalog.json` 的描述必须保持 ASCII。
 
@@ -2007,7 +2007,7 @@ host 层的这两条用例一直红着（加载器本身不受影响——`loade
   （探针 dump：`<path d="M -12 -18 L -12 18 L 33 0 Z" class="component"/>`、
   `<rect x="-50" y="-30" width="100" height="60" class="component" />`，坐标是本体局部坐标），
   加载器也已把它转发给游戏（`src/native_component.hpp` 的 `setPrototypeShapeSvg`），但给本 Mod 的
-  常量加上特征 SVG 后元件栏同样是 0 差异——与 `docs/PLAN-custom-components.md` 早先记下的
+  常量加上特征 SVG 后元件栏同样是 0 差异——与 `docs/archive/PLAN-custom-components.md` 早先记下的
   "`shape_svg` 无影响"一致；`set_default_drawing` 只关棋盘上的默认绘制，不关图标。
 * **结论**：接管必须在渲染层加能力，两条待做的路线写在研究文档里（A：拦
   `create_texture__u1978`/`create_texture_unsafe__u364` 对 `?snapshot_cc/com_custom_<本 Mod id>.png`
@@ -2442,7 +2442,7 @@ node=… byte1=2 tag=2 name="自定义"
   `tests/float-boundary-playtest.ps1`（真机 42 实例边界，报告写进
   `build/float-boundary-report.txt`），外加 `tests/float-compat.cpp`、`tests/float-fixture.cpp`、
   `tests/float-compat-driver.cpp`。全部记录进 `docs/verification.md`，阶段结论进
-  `docs/PLAN-float-components.md` §4.4。
+  `docs/archive/PLAN-float-components.md` §4.4。
 
 ## 未发布 — 拖节点时文本框独占鼠标（2026-09-23）
 
@@ -2872,7 +2872,7 @@ PASS one undo restored the first configuration and one redo re-applied the secon
 - 离线用例覆盖默认值、短缓冲、schema/长度拒绝、配置更新在下一回调可见、RESET 隔离、状态恢复与
   stale 句柄；服务发现和 ABI 快照同步更新。
 - **明确边界**：V1 只是活实例的内存所有权/快照层；跨重启存档、迁移、缺失 Mod 占位、复制和
-  Undo 仍待下一刀，见 [HANDOFF-component-m3.md](HANDOFF-component-m3.md)。
+  Undo 仍待下一刀，见 [HANDOFF-component-m3.md](archive/HANDOFF-component-m3.md)。
 
 ### P3：逐周期采集（`tc.sim.capture` + 生成源码注入 tick，2026-09-21）
 
@@ -2924,7 +2924,7 @@ PASS one undo restored the first configuration and one redo re-applied the secon
 
 ### 元件接口 M2：实例句柄、生命周期与状态归属（2026-09-22）
 
-按 [HANDOFF-component-m2.md](HANDOFF-component-m2.md) 开工的第一刀，计划书 §7 的四件事
+按 [HANDOFF-component-m2.md](archive/HANDOFF-component-m2.md) 开工的第一刀，计划书 §7 的四件事
 （实例句柄、生命周期、宿主状态 blob、失效规则）都落地了，配置/仿真状态分离与
 `on_clone`/编辑器类回调留给 M3。
 
@@ -2950,7 +2950,7 @@ PASS one undo restored the first configuration and one redo re-applied the secon
 
 ### 元件接口 V2：每方向 0–16 脚、自定义状态大小（2026-09-22）
 
-按 [HANDOFF-component-v2.md](HANDOFF-component-v2.md) 一次做完的那一刀，阶段 1 到此收口。
+按 [HANDOFF-component-v2.md](archive/HANDOFF-component-v2.md) 一次做完的那一刀，阶段 1 到此收口。
 
 - **新服务 `tc.component.types` V1**（SDK 封装在 `sdk/tc_component_types.h`）：
   `register_definition(TCComponentTypeDefinitionV2*)`。表按 Mod 发放（和命令总线一样），
@@ -2975,7 +2975,7 @@ PASS one undo restored the first configuration and one redo re-applied the secon
 
 ### 元件接口：0 脚元件（纯源 / 纯汇）真机打通（2026-09-22）
 
-按 [PLAN-custom-components.md](../docs/PLAN-custom-components.md) 阶段 1 继续推进。上一份交接把
+按 [PLAN-custom-components.md](archive/PLAN-custom-components.md) 阶段 1 继续推进。上一份交接把
 "N=0（纯源）时谁触发驱动门？M=0（纯汇）时谁来调用回调？"列为必须先有答案的问题；这一轮先测量、
 再按结论改接口，测量过程写在 [research/custom-component-pins.md](research/custom-component-pins.md)。
 
@@ -3261,9 +3261,9 @@ inputs cache=0 rows=2  drawn=2     ← 第 3 个：条数读成 0，整组不画
 
 ### 元件接口（阶段 1 前半）：类型目录 `tc.component.registry`（2026-09-21）
 
-按 [完整自定义元件接口目标计划书](PLAN-custom-components.md) 的阶段 1 取出的第一块，只做**只读目录**：
+按 [完整自定义元件接口目标计划书](archive/PLAN-custom-components.md) 的阶段 1 取出的第一块，只做**只读目录**：
 引脚/信号可变长那半（0 脚、>8 脚、>64 位）留在下一块，理由与待解问题写在
-[HANDOFF-component-registry.md](HANDOFF-component-registry.md)。
+[HANDOFF-component-registry.md](archive/HANDOFF-component-registry.md)。
 
 - **新增 `TC_SERVICE_COMPONENT_REGISTRY`（`tc.component.registry`）**：两条注册路径
   （`register_logic`、`register_component`）登记的每个类型都进目录，被拒绝的也在，并带
@@ -3581,7 +3581,7 @@ inputs cache=0 rows=2  drawn=2     ← 第 3 个：条数读成 0，整组不画
   （`autotest finished cycle=39 verdict=0`）、三次更新 0.001–0.008 ms 且源码 dump 数不变、
   从 `#SIMULATION_STATE + 332` 回读到的值与纸带写入值一致；真人鼠标点击纸带的两条记录同样自洽
   （bit 3 → 11、bit 12 → 4107）。脚本与证据见
-  [HANDOFF-punch-tape-runtime-constants.md](HANDOFF-punch-tape-runtime-constants.md)。
+  [HANDOFF-punch-tape-runtime-constants.md](archive/HANDOFF-punch-tape-runtime-constants.md)。
 - **已知未尽**：原版数字输入框仍按原版语义重编译；运行时值槽的高频读取仍带互斥锁；验收脚本的
   合成鼠标点击还没落地（真人点击已经通了）。
 
@@ -4187,7 +4187,7 @@ inputs cache=0 rows=2  drawn=2     ← 第 3 个：条数读成 0，整组不画
   反馈环、多驱动、收缩后成环、非法数据与溢出保留游戏原生统计并写日志。
 - SDK 新增 `setPrototypeGateCost` / `setPrototypeDelay` / `TCPrototypeBuilder::setDesignCost`。
 - 新增 `dev.cost-watch.mod` 诊断包、`design-stats.txt` 覆盖开关与
-  `python tools/circuit_format.py --analyze` 设计期预检。
+  `python tools/circuit/circuit_format.py --analyze` 设计期预检。
 - 原生逻辑回调（`sdk/tc_logic_api.h` + `register_logic`）进入真实代码生成链路，
   游戏继续负责关卡判定、内置元件、暂停与重置；`examples/custom-or` 演示内部 AND 后备、
   回调 OR。
